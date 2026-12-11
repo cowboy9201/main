@@ -103,10 +103,10 @@ function hfxNum(k,x,y,cell){const fs=Math.max(11,Math.min(20,(cell||40)*.42));ct
   <div class="brand"><div class="logo"></div><div><h1>斯洛克</h1><small>連線對戰 · 單機對 AI · 可觀戰</small></div></div>
   <div class="field"><label>玩家名稱</label><input id="inName" maxlength="12" placeholder="輸入名字"></div>
   <div class="field"><label>房名（同房名即同桌）</label><input id="inRoom" maxlength="20" placeholder="例如：對我生財"></div>
-  <div class="field"><label>AI 出牌節奏</label><div class="seg" id="segLv"><button data-v="1">快速</button><button data-v="2">標準</button><button data-v="3">從容</button></div></div>
+  <div class="field"><label>AI 準確度</label><div class="seg" id="segLv"><button data-v="1">尚可</button><button data-v="2">準確</button><button data-v="3">精準</button></div></div>
   <div class="row2"><button class="big b-net" id="btnNet">連線對戰</button><button class="big b-ai" id="btnAi">單機對 AI</button></div>
   <div id="lobbyStatus"></div>
-  <div class="ver" id="ver">v1.0.36　民國115年12月11日19:31改版</div>
+  <div class="ver" id="ver">v1.0.38　民國115年12月11日22:45改版</div>
  </div>
 </div>
 
@@ -310,7 +310,8 @@ function aiBest(s,n,refine){const c=cueBall();const places=G.bih?cuePlacements(s
   for(const ch of nb){const q=Object.assign({},best,ch);q.vd=scoreShot(s,q,true);let sum=0;for(const da of[e,-e])sum+=scoreShot(s,Object.assign({},q,{ang:q.ang+da}));q.r=.5*q.vd+.5*sum/2;if(q.r>best.r+.5){best=q;imp=true}}if(!imp)break}}
  const b=Object.assign({},best);delete b.pl;return b}
 /* AI 不加刻意誤差，出桿精確；等級差別在搜尋量與走位微調深度 */
-function aiIntent(s){syncGeom();const lv=+(typeof aiLevel==="function"?aiLevel():2)||2;const b=aiBest(s,[0,90,220,360][lv]||220,[0,0,2,4][lv]||2);if(!b){const c=cueBall();return{a:"sp",v:shotStr({cx:G.bih?c.x:null,cy:G.bih?c.y:null,ang:-1.57,pow:.5,sa:0,sb:0})}}return{a:"sp",v:shotStr(b)}}
+/* AI 準確度：1 尚可（略有出桿誤差、搜尋較少）／2 準確（極小誤差）／3 精準（無誤差、走位細調最深） */
+function aiIntent(s){syncGeom();const lv=+(typeof aiLevel==="function"?aiLevel():2)||2;const b=aiBest(s,[0,90,220,360][lv]||220,[0,0,2,4][lv]||2);if(!b){const c=cueBall();return{a:"sp",v:shotStr({cx:G.bih?c.x:null,cy:G.bih?c.y:null,ang:-1.57,pow:.5,sa:0,sb:0})}}const err=[0,.004,.0008,0][lv]||0;if(err){b.ang+=(Math.random()*2-1)*err;b.pow=Math.max(.03,Math.min(1,b.pow*(1+(Math.random()*2-1)*err*3)))}return{a:"sp",v:shotStr(b)}}
 function hintList(s){syncGeom();const b=aiBest(s,260,3);return b?[b]:[]}
 function winRates(){return null}
 
@@ -408,7 +409,7 @@ function drawControls(W,H){const sr=spinRect(),ch=chipRect(),mine=myTurnNow();/*
 function pvTrace(){const c=curCue(),pw=KPOW,o={cx:c[0],cy:c[1],ang:KAIM.ang,pow:pw,sa:KSPIN.a,sb:KSPIN.b};const key=[BSC,c[0].toFixed(1),c[1].toFixed(1),o.ang.toFixed(4),pw.toFixed(3),o.sa.toFixed(2),o.sb.toFixed(2),G.moveNo].join();if(KPV.k!==key){const R=simulate(G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b),o,true,14);KPV={k:key,T:{frames:R.frames,ids:R.ids}}}return KPV.T}
 function drawTrails(T){const F=T.frames;if(!F||!F.length)return;const p0=F[0];ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
  T.ids.forEach((id,i)=>{if(!p0[i])return;let moved=false;for(let f=1;f<F.length;f++){const q=F[f][i];if(!q||Math.abs(q[0]-p0[i][0])+Math.abs(q[1]-p0[i][1])>.4){moved=true;break}}if(!moved)return;
-  ctx.strokeStyle=id===0?"rgba(255,255,255,.95)":"rgba(255,40,40,.95)";ctx.lineWidth=id===0?1.6:1.4;ctx.setLineDash(id===0?[6,4]:[4,3]);ctx.beginPath();let[x,y]=bXY(p0[i][0],p0[i][1]);ctx.moveTo(x,y);let last=p0[i];
+  ctx.strokeStyle=id===0?"#ffffff":"#ff2a2a";ctx.lineWidth=id===0?.9:.8;ctx.setLineDash(id===0?[5,4]:[3.5,3]);ctx.beginPath();let[x,y]=bXY(p0[i][0],p0[i][1]);ctx.moveTo(x,y);let last=p0[i];
   for(let f=1;f<F.length;f++){const q=F[f][i];if(!q){let bp=POCKETS[0],bd=1e9;for(const P of POCKETS){const d=Math.hypot(P[0]-last[0],P[1]-last[1]);if(d<bd){bd=d;bp=P}}[x,y]=bXY(Math.max(0,Math.min(TW,bp[0])),Math.max(0,Math.min(TL,bp[1])));ctx.lineTo(x,y);break}last=q;[x,y]=bXY(q[0],q[1]);ctx.lineTo(x,y)}ctx.stroke()});ctx.setLineDash([]);ctx.restore()}
 function poolAnimMaybe(){const T=G.trace;if(!T||KA.mv===G.moveNo)return;KA.mv=G.moveNo;KA.t0=performance.now();KANIM=true;KAIM=null;KCUE=null;KPLACE=false;cancelAnimationFrame(KA.raf);const dur=T.frames.length/30/ASPD*1000;const step=()=>{if(!G.trace||performance.now()-KA.t0>=dur){KANIM=false;if(G.ann&&G.annMv===G.moveNo)toast(G.ann,2200);updPlayBtn();draw();return}draw();KA.raf=requestAnimationFrame(step)};KA.raf=requestAnimationFrame(step)}
 function canvasPt(e){const r=cv.getBoundingClientRect(),k=r.width/cssW||1;return{x:(e.clientX-r.left)/k,y:(e.clientY-r.top)/k}}
@@ -454,7 +455,7 @@ function shotBadge(o){const W=cv.width/px,bw=118,bh=64,x=Math.min(W-6,KG.ox+TW*K
 
 /* ========== 勝率、AI 節奏 ========== */
 function evalMaybe(){if(G.over)return;if(MODE==="net"&&!NET.isHost)return;if(G.wrMove===G.moveNo&&G.wr)return;G.wrMove=G.moveNo;try{G.wr=winRates()}catch(e){}}
-const LV_NAME={1:"快速",2:"標準",3:"從容"};
+const LV_NAME={1:"尚可",2:"準確",3:"精準"};
 try{localStorage.setItem("pls_ai_level","2")}catch(e){}function aiLevel(){const v=+(localStorage.getItem("pls_ai_level")||2);return LV_NAME[v]?v:2}
 function setAiLevel(v){try{localStorage.setItem("pls_ai_level",v)}catch{}document.querySelectorAll("#segLv button").forEach(b=>b.classList.toggle("on",+b.dataset.v===v));const b=$("bLv");if(b)b.textContent="AI "+LV_NAME[v]}
 /* ========== 模式與介面 ========== */
