@@ -106,7 +106,7 @@ function hfxNum(k,x,y,cell){const fs=Math.max(11,Math.min(20,(cell||40)*.42));ct
   <div class="field"><label>AI 準確度</label><div class="seg" id="segLv"><button data-v="1">尚可</button><button data-v="2">準確</button><button data-v="3">精準</button></div></div>
   <div class="row2"><button class="big b-net" id="btnNet">連線對戰</button><button class="big b-ai" id="btnAi">單機對 AI</button></div>
   <div id="lobbyStatus"></div>
-  <div class="ver" id="ver">v1.0.38　民國115年12月11日22:45改版</div>
+  <div class="ver" id="ver">v1.0.39　民國115年12月11日23:04改版</div>
  </div>
 </div>
 
@@ -709,7 +709,7 @@ body.go-paused #pauseWm{display:block}
 const $=id=>document.getElementById(id);
 /* ---------- 介面 ---------- */
 (function(){const tr=document.querySelector(".top .tright");const bt=document.createElement("button");bt.id="bType";bt.textContent="打字";bt.title="打字廣播（棋盤外點 2 下也可開啟）";const bv=document.createElement("button");bv.id="bVoice";bv.textContent="語音";bv.title="按住說話放開送出；點一下開始、再點一下送出（棋盤外點 3 下也可）";const r2=$("trow2");r2.appendChild(bt);r2.appendChild(bv);
- const bw=$("boardWrap");const lg=document.createElement("div");lg.id="gLegend";lg.textContent="手勢：×暫停　✓托管　四指上滑新局　四指下滑AI提示　四指左滑回大廳｜空白處點2下打字　點3下語音　點4下訊息板";bw.appendChild(lg);const pw=document.createElement("div");pw.id="pauseWm";pw.textContent="暫停中";bw.appendChild(pw);
+ const bw=$("boardWrap");const lg=document.createElement("div");lg.id="gLegend";lg.textContent="手勢：×暫停　四指上滑新局　四指下滑AI提示　四指左滑回大廳｜空白處點2下打字　點3下語音　點4下訊息板";bw.appendChild(lg);const pw=document.createElement("div");pw.id="pauseWm";pw.textContent="暫停中";bw.appendChild(pw);
  const f=document.createElement("div");f.id="bcFloat";f.innerHTML='<span class="n"></span><span class="b"></span><span class="c"></span>';document.body.appendChild(f);
  const cb=document.createElement("div");cb.id="chatBoard";cb.innerHTML='<div class="hd"><b>訊息板</b><button id="cbStt"></button><button id="cbCmd"></button><button id="cbX">✕</button></div><ul id="cbList"></ul>';document.body.appendChild(cb);
  const bi=document.createElement("div");bi.id="bcIn";bi.className="hidden";bi.innerHTML='<input id="bcText" maxlength="80" placeholder="輸入文字廣播…" enterkeyhint="send"><button id="bcSend">送出</button><button id="bcCancel">取消</button>';document.body.appendChild(bi)})();
@@ -800,7 +800,7 @@ window.autoNextMaybe=function(){window.autoNextStop();const m=$("msg");if(m.clas
  g.addEventListener("touchstart",e=>{if(e.touches.length===4){four={s:avg(e.touches),t:Date.now()};cur=null;pts=null;return}if(e.touches.length>1){cur=null;pts=null;return}if(four)return;const t=e.touches[0];if(t.target.closest&&t.target.closest(SKIP))return;if(typeof ZM!=="undefined"&&ZM.z>1.01)return;cur={x0:t.clientX,y0:t.clientY,t0:Date.now()};pts=[{x:t.clientX,y:t.clientY}]},{passive:true});
  g.addEventListener("touchmove",e=>{if(four&&e.touches.length>=4){const a=avg(e.touches),dx=a.x-four.s.x,dy=a.y-four.s.y;if(Date.now()-four.t>1200){four=null;return}if(Math.abs(dy)>=72&&Math.abs(dy)>Math.abs(dx)){four=null;dy<0?gNew():gHint();return}if(dx<=-72&&Math.abs(dx)>Math.abs(dy)){four=null;gExit();return}return}if(pts&&e.touches.length===1){const t=e.touches[0],l=pts[pts.length-1];if(Math.hypot(t.clientX-l.x,t.clientY-l.y)>=6)pts.push({x:t.clientX,y:t.clientY})}},{passive:true});
  g.addEventListener("touchend",e=>{if(e.touches.length===0)four=null;if(!cur)return;const t=e.changedTouches[0],dt=Date.now()-cur.t0,s={dx:t.clientX-cur.x0,dy:t.clientY-cur.y0,t:Date.now()},p=pts;cur=null;pts=null;if(dt>1800){strokes=[];return}
-  if(p&&p.length>=6&&isCheck(p)){strokes=[];gCheck();return}
+  /* 撞球：拿掉 ✓ 托管手勢（瞄準拖曳時容易誤觸） */
   if(dt>900){strokes=[];return}if(strokes.length&&Date.now()-strokes[0].t>1500)strokes=[];strokes.push(s);if(strokes.length>2)strokes=strokes.slice(-2);if(strokes.length===2&&isCross(strokes[0],strokes[1])){strokes=[];togglePause()}},{passive:true});
  g.addEventListener("touchcancel",()=>{cur=null;pts=null;four=null},{passive:true});
  function gNew(){if(MODE==="net"&&!NET.isHost){toast("只有房主能開新局",1000);return}$("msg").classList.add("hidden");$("bNew").onclick()}
