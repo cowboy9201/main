@@ -468,3 +468,15 @@ html body .app #handBottom.hand-bottom,html body .app .tw16-drawn-ext.pos-bottom
 html body .app .tw16-drawn-ext:not(.pos-bottom),html body #tw16DrawnExt_left,html body #tw16DrawnExt_right,html body #tw16DrawnExt_top{z-index:0!important;isolation:isolate!important}
 html body #tw16TingStampLayer{z-index:30!important}html body #tw16TingDangerExamplesPanel,html body #tw16TingDangerExamplesPanel .tw16-ting-danger-examples-row,html body .tw16-ting-danger-examples-panel:not(.settlement-ting-danger-panel){z-index:31!important}html body .app .hand.hand-left,html body .app .hand.hand-right,html body .app .hand.hand-top{z-index:30}html body .app #handBottom.hand-bottom{z-index:36!important}html body #tw16DrawnExt_bottom,html body .tw16-drawn-ext.pos-bottom{z-index:37!important}
 body.tw16-danger-ask-open .ai-suggest-floating-layer,body.tw16-danger-ask-open .ai-suggest-label,body.tw16-danger-ask-open .tw16-tenpai-floating-layer,body.tw16-danger-ask-open .actionAiFloatingBadge,body.tw16-danger-ask-open #tw16BigCountdownLayer{visibility:hidden!important}
+/* ===== v11 純 2D 華麗強化 ===== */
+body{background:var(--tw16-random-app-bg,radial-gradient(120% 90% at 50% 30%,#12233d 0%,#070d1d 55%,#03060f 100%))!important}
+#table{background:var(--tw16-random-table-bg,radial-gradient(90% 70% at 50% 46%,#157a4c 0%,#0d5c39 55%,#073d26 100%))!important;border:3px solid var(--tw16-random-table-border,#6b4423)!important;border-radius:14px!important;box-shadow:inset 0 0 0 2px rgba(255,220,150,.28),inset 0 0 60px rgba(0,0,0,.55),0 0 26px rgba(34,230,255,.22),0 10px 30px rgba(0,0,0,.6)!important}
+.tile img{filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))!important}
+#handBottom .tile{transition:transform .12s ease,filter .12s ease!important}
+#handBottom .tile:hover{transform:translateY(-5px)!important;filter:brightness(1.12) drop-shadow(0 6px 8px rgba(0,0,0,.5))!important}
+#handBottom .tile.selected,#handBottom .tile.tw16-selected{transform:translateY(-8px)!important;filter:brightness(1.15) drop-shadow(0 0 8px rgba(255,213,74,.85))!important}
+.tw16-mini-dashboard-card.active{box-shadow:0 0 12px rgba(255,213,74,.9)!important;border-color:#ffd54a!important}
+.actionPanel button:not(.actionSkipBtn):not(.win-btn):not([data-action="win"]):not(.gray),#actionPanel button:not(.actionSkipBtn):not(.win-btn):not([data-action="win"]):not(.gray){background:linear-gradient(180deg,#2b4a7a,#16294d)!important;border:1.5px solid rgba(140,200,255,.55)!important;box-shadow:0 0 10px rgba(34,230,255,.35),inset 0 1px 0 rgba(255,255,255,.25)!important;color:#eaf6ff!important;border-radius:10px!important}
+.actionPanel button:active,#actionPanel button:active{filter:brightness(1.25)!important}
+.topbar button{box-shadow:0 0 8px rgba(34,230,255,.25),inset 0 1px 0 rgba(255,255,255,.18)!important}
+.discardGrid .tile.latest,#discardGrid .tile.latest{filter:brightness(1.2) drop-shadow(0 0 7px rgba(255,213,74,.95))!important}
