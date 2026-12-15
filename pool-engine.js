@@ -58,7 +58,7 @@ function ballBall(B,onHit){
    if(d>1e-9){nx=ddx/d;ny=ddy/d}
    else{const ux=a.vx-c.vx,uy=a.vy-c.vy,us=Math.hypot(ux,uy);if(us>1e-9){nx=ux/us;ny=uy/us}else{nx=1;ny=0}}
    const rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;
-   K.push({a:a,c:c,nx:nx,ny:ny,ov:R2-d,tgt:rv<0?-E_BB*rv:0,acc:0,hit:rv<0})}}
+   K.push({a:a,c:c,nx:nx,ny:ny,ov:R2-d,tgt:rv<0?-E_BB*rv:0,acc:0,hit:rv<0,rv:rv,amv:!!a.mv,cmv:!!c.mv})}}
  if(!K.length)return;
  for(const k of K){k.a._n=k.c._n=0;k.a._px=k.a._py=k.c._px=k.c._py=0}
  for(const k of K){k.a._n++;k.c._n++}
@@ -68,11 +68,11 @@ function ballBall(B,onHit){
   for(const k of K){const rv=(k.c.vx-k.a.vx)*k.nx+(k.c.vy-k.a.vy)*k.ny,w=1/Math.max(k.a._n,k.c._n);
    let na=k.acc+w*(k.tgt-rv)/2;if(na<0)na=0;k.dj=na-k.acc;k.acc=na}
   for(const k of K){k.a.vx-=k.dj*k.nx;k.a.vy-=k.dj*k.ny;k.c.vx+=k.dj*k.nx;k.c.vy+=k.dj*k.ny}}
- for(const k of K){if(k.acc>0){k.a.mv=k.c.mv=true}if(k.hit&&onHit)onHit(k.a,k.c)}}
+ for(const k of K){if(k.acc>0){k.a.mv=k.c.mv=true}if(onHit&&(k.hit||((k.a.id===0||k.c.id===0)&&k.ov>.02&&!(k.a.id===0?k.cmv:k.amv))))onHit(k.a,k.c,k)}}
 function simulate(balls,shot,rec,tmax){syncGeom();tmax=tmax||22;const B=balls.filter(b=>!b.in).map(b=>({id:b.id,x:b.x,y:b.y,vx:0,vy:0,wx:0,wy:0,wz:0,in:false,mv:false,rail:false}));
  const cue=B.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}const V=Math.max(.02,shot.pow)*VMAX,dx=Math.cos(shot.ang),dy=Math.sin(shot.ang);cue.vx=V*dx;cue.vy=V*dy;
  /* 撞擊點：sb 上(+)下(-)、sa 右(+)左(-)；最大偏移 0.5R。ω=5·V·偏移/(2R²) */const fb=(shot.sb||0)*.5,fa=(shot.sa||0)*.5,k=5*V/(2*BR);cue.wx=-dy*k*fb;cue.wy=dx*k*fb;cue.wz=-k*fa;cue.mv=true;
- const PRB=shot.probe||null;if(PRB){const t=B.find(b=>b.id===PRB.id);PRB.tx=t?t.x:0;PRB.ty=t?t.y:0}const ev={dc:1e9,dp:1e9,first:-1,pots:[],scratch:false,railAfter:false,objRail:new Set(),cushionCue:0};const FXE=rec?[{f:0,type:"cue",x:cue.x,y:cue.y,s:Math.min(1,shot.pow||0)}]:null;const fr=[],FT=1/30;let t=0,nextF=0;const n=B.length;
+ const PRB=shot.probe||null;if(PRB){const t=B.find(b=>b.id===PRB.id);PRB.tx=t?t.x:0;PRB.ty=t?t.y:0}const ev={dc:1e9,dp:1e9,first:-1,firstT:1e9,pots:[],scratch:false,railAfter:false,objRail:new Set(),cushionCue:0};const FXE=rec?[{f:0,type:"cue",x:cue.x,y:cue.y,s:Math.min(1,shot.pow||0)}]:null;const fr=[],FT=1/30;let t=0,nextF=0;const n=B.length;
  const snap=()=>fr.push(B.map(b=>b.in?null:[Math.round(b.x*10)/10,Math.round(b.y*10)/10]));if(rec)snap();
  while(t<tmax){let vm=0;for(const b of B)if(!b.in&&b.mv){const s=Math.abs(b.vx)+Math.abs(b.vy);if(s>vm)vm=s}if(vm<=0)break;const dt=Math.min(.01,Math.max(2e-5,.3*BR/vm));t+=dt;
   for(const b of B){if(b.in||!b.mv)continue;const ux=b.vx-BR*b.wy,uy=b.vy+BR*b.wx,us=Math.hypot(ux,uy);
@@ -85,7 +85,7 @@ function simulate(balls,shot,rec,tmax){syncGeom();tmax=tmax||22;const B=balls.fi
    /* 進袋 */const qx=Math.min(b.x,TW-b.x),qy=Math.min(b.y,TL-b.y);if(b.x<0||b.x>TW||b.y<0||b.y>TL||qx+qy<MC-BR*.3||(qx<BR*.55&&Math.abs(b.y-TL/2)<MSD)){if(FXE)FXE.push({f:t*30,type:"pocket",x:b.x,y:b.y,s:Math.min(1,Math.hypot(b.vx,b.vy)/VMAX)});b.in=true;b.mv=false;b.vx=b.vy=0;if(b.id===0)ev.scratch=true;else{ev.pots.push(b.id);(ev.pp||(ev.pp={}))[b.id]=[b.x,b.y]}continue}
    if(Math.abs(b.vx)+Math.abs(b.vy)<.4&&us<.6){b.vx=b.vy=b.wx=b.wy=0;b.wz=0;b.mv=false}}
   /* 球與球碰撞：動量守恆、恢復係數 E_BB（順序無關版） */
-  ballBall(B,(a,c)=>{if(FXE)FXE.push({f:t*30,type:"ball",x:(a.x+c.x)/2,y:(a.y+c.y)/2,s:Math.min(1,Math.hypot(c.vx-a.vx,c.vy-a.vy)/VMAX*1.4)});if(ev.first<0){if(a.id===0)ev.first=c.id;else if(c.id===0)ev.first=a.id;ev.cr0=ev.cushionCue;if(rec&&(a.id===0||c.id===0)){const cu=a.id===0?a:c,ob=a.id===0?c:a;ev.hit={f:t*30,cx:cu.x,cy:cu.y,ox:ob.x,oy:ob.y,id:ob.id}}}});
+  ballBall(B,(a,c,k)=>{if(FXE)FXE.push({f:t*30,type:"ball",x:(a.x+c.x)/2,y:(a.y+c.y)/2,s:Math.min(1,Math.hypot(c.vx-a.vx,c.vy-a.vy)/VMAX*1.4)});if(a.id===0||c.id===0){const ob=a.id===0?c:a;const cl=k?-k.rv:0;const tc=cl>1?t-k.ov/cl:t;if(tc<ev.firstT-1e-9){ev.firstT=tc;ev.first=ob.id;ev.cr0=ev.cushionCue;if(rec){const cu=a.id===0?a:c;ev.hit={f:t*30,cx:cu.x,cy:cu.y,ox:ob.x,oy:ob.y,id:ob.id}}}}});
   if(rec&&t>=nextF){nextF+=FT;snap()}}
  if(rec)snap();return{B,ev,frames:fr,ids:B.map(b=>b.id),hit:ev.hit||null,fx:FXE||[]}}
 /* ===== 規則判定 ===== */
@@ -164,7 +164,8 @@ function hintLabel(){return""}function moveToast(){return""}var RESULT_DELAY=150
 function resultHTML(){const s=G.score;let h="<h3>本局結束</h3><div class='rwin'>"+esc(s.banner)+"</div><div class='rsub'>"+esc(s.why||"")+"</div><table class='rt'><tr><th></th>"+(SNK?"<th>得分</th>":"")+"<th>本局</th><th>累計</th></tr>";for(let i=0;i<2;i++){const d=s.delta[i];h+="<tr"+(d>0?" class='tot'":"")+"><td>"+SEATN[i]+" "+esc(pName(i+1))+"</td>"+(SNK?"<td>"+s.sc[i]+"</td>":"")+"<td style='color:"+(d>0?"#ff6b6b":"#4ade80")+";font-weight:800'>"+(d>0?"+":"")+d+"</td><td>"+(G.gm||0)+"</td></tr>"}return h+"</table><div class='rsub'>共 "+s.shots+" 桿。勝方得 1 分。</div>"}
 /* ===== AI ===== */
 function segClear(B,ax,ay,bx,by,skip,rad){const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1;for(const b of B){if(b.in||skip.includes(b.id))continue;let t=((b.x-ax)*dx+(b.y-ay)*dy)/L2;if(t<0||t>1)continue;const px=ax+dx*t,py=ay+dy*t;if(Math.hypot(b.x-px,b.y-py)<rad)return false}return true}
-function potLines(B,cx,cy,targets){const out=[];for(const id of targets){const t=B.find(b=>b.id===id&&!b.in);if(!t)continue;for(const P of POCKETS){const px=P[0]-t.x,py=P[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;const ax=gx-cx,ay=gy-cy,ad=Math.hypot(ax,ay);if(ad<.5)continue;const cs=(ax*px+ay*py)/(ad*pd);if(cs<.2)continue;/* 中袋角度太斜進不去 */if(P[1]===TL/2&&Math.abs(px)/pd<.45)continue;if(!segClear(B,cx,cy,gx,gy,[0,id],2*BR-.05)||!segClear(B,t.x,t.y,P[0],P[1],[0,id],2*BR-.05))continue;{const q=cs*cs/(1+(ad+pd)/250);/* 司洛克打彩球：依分數高低加權，黑 7 > 粉紅 6 > … */const w=SNK&&id>15?.35+.65*SVAL(id)/7:1;out.push({id,P,ang:Math.atan2(ay,ax),d1:ad,d2:pd,cs,q0:q,q:q*w})}}}return out}
+function aimP(P){return Math.abs(P[1]-TL/2)<1?[P[0]<TW/2?BR*.3:TW-BR*.3,TL/2]:P}
+function potLines(B,cx,cy,targets){const out=[];for(const id of targets){const t=B.find(b=>b.id===id&&!b.in);if(!t)continue;for(const P of POCKETS){const AP=aimP(P);const px=AP[0]-t.x,py=AP[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;const ax=gx-cx,ay=gy-cy,ad=Math.hypot(ax,ay);if(ad<.5)continue;const cs=(ax*px+ay*py)/(ad*pd);if(cs<.2)continue;/* 中袋角度太斜進不去 */if(P[1]===TL/2&&Math.abs(px)/pd<.45)continue;if(!segClear(B,cx,cy,gx,gy,[0,id],2*BR-.05)||!segClear(B,t.x,t.y,AP[0],AP[1],[0,id],2*BR-.05))continue;{const q=cs*cs/(1+(ad+pd)/250);/* 司洛克打彩球：依分數高低加權，黑 7 > 粉紅 6 > … */const w=SNK&&id>15?.35+.65*SVAL(id)/7:1;out.push({id,P,ang:Math.atan2(ay,ax),d1:ad,d2:pd,cs,q0:q,q:q*w})}}}return out}
 /* 局面評估：
    ・自己續桿：看母球停點對下一顆球的進球難易（走位），deep 時再實際模擬下一桿能否進。
    ・換對手：看對手從母球停點能否輕鬆進球；對手被「做死」（打不到合法球的直線）加分＝安全球。 */
@@ -185,7 +186,7 @@ function scoreShot(s,o,deep){const S=snapG();const ok=applySpecialSim(s,o);let v
 function snapG(){return{balls:G.balls.map(b=>Object.assign({},b)),bih:G.bih,brk:G.brk,po:G.po||0,poBy:G.poBy==null?-1:G.poBy,fb:G.fb||0,fbNom:G.fbNom==null?-1:G.fbNom,grp:G.grp.slice(),fc:G.fc.slice(),sc:G.sc.slice(),needColor:G.needColor,turn:G.turn,over:G.over,score:G.score,tot:G.tot.slice(),wn:(G.wn||[0,0]).slice(),gm:G.gm||0,pot:G.pot.map(x=>x.slice()),result:G.result,lastWin:G.lastWin,trace:G.trace,last:G.last,shots:G.shots,moveNo:G.moveNo,act:G.act.slice(),ann:G.ann,annMv:G.annMv}}
 function restoreG(S){Object.assign(G,S)}
 let SIMQUIET=false;function applySpecialSim(s,o){SIMQUIET=true;try{return applySpecial(s,shotStr(o))}finally{SIMQUIET=false}}
-function cuePlacements(s){const area=G.bih;const out=[];const lf=legalFirst(s);const B=G.balls.filter(b=>b.id!==0);for(const id of lf){const t=B.find(b=>b.id===id&&!b.in);if(!t)continue;for(const P of POCKETS){const px=P[0]-t.x,py=P[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;for(const dist of[18,32,50])for(const off of[0,.35,-.35]){const a=Math.atan2(-py,-px)+off,cx=gx+Math.cos(a)*dist,cy=gy+Math.sin(a)*dist;if(!inArea(area,cx,cy)||!freeAt(cx,cy,0))continue;out.push([cx,cy])}}}
+function cuePlacements(s){const area=G.bih;const out=[];const lf=legalFirst(s);const B=G.balls.filter(b=>b.id!==0);for(const id of lf){const t=B.find(b=>b.id===id&&!b.in);if(!t)continue;for(const P of POCKETS){const AP=aimP(P);const px=AP[0]-t.x,py=AP[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;for(const dist of[18,32,50])for(const off of[0,.35,-.35]){const a=Math.atan2(-py,-px)+off,cx=gx+Math.cos(a)*dist,cy=gy+Math.sin(a)*dist;if(!inArea(area,cx,cy)||!freeAt(cx,cy,0))continue;out.push([cx,cy])}}}
  if(area==="D"||area==="kitchen"||!out.length){for(let k=0;k<10;k++){let x,y;if(area==="D"){const a=Math.PI*Math.random(),r=DR*Math.random();x=TW/2+Math.cos(a)*r;y=BAULK+Math.sin(a)*r}else if(area==="kitchen"){x=BR+Math.random()*(TW-2*BR);y=HEAD_Y+Math.random()*(TL-HEAD_Y-BR)}else{x=BR+Math.random()*(TW-2*BR);y=BR+Math.random()*(TL-2*BR)}if(inArea(area,x,y)&&freeAt(x,y,0))out.push([x,y])}}
  return shuf(out).slice(0,14)}
 function candShots(s,cx,cy){const lf=legalFirst(s),B=G.balls;
@@ -203,7 +204,7 @@ function candShots(s,cx,cy){const lf=legalFirst(s),B=G.balls;
 const KRL=[[0,BR],[0,null],[1,BR],[1,null]];
 function railLines(){return[["x",BR],["x",TW-BR],["y",BR],["y",TL-BR]]}
 function mirror(p,L){return L[0]==="x"?[2*L[1]-p[0],p[1]]:[p[0],2*L[1]-p[1]]}
-function kickSearch(cx,cy,t,P,a0,pow,sb){const B2=[{id:0,x:cx,y:cy,in:false},{id:t.id,x:t.x,y:t.y,in:false}];const f=a=>{const R=simulate(B2,{cx,cy,ang:a,pow,sa:0,sb,probe:{id:t.id,px:P?P[0]:null,py:P?P[1]:null}},false,5);if(R.ev.first!==t.id)return 200+R.ev.dc;if(!P)return 0;if(R.ev.pots.includes(t.id)&&R.ev.dp<MC*1.6)return 0;return R.ev.dp+2};
+function kickSearch(cx,cy,t,P,a0,pow,sb){const B2=[{id:0,x:cx,y:cy,in:false},{id:t.id,x:t.x,y:t.y,in:false}];const AP=P?aimP(P):null;const f=a=>{const R=simulate(B2,{cx,cy,ang:a,pow,sa:0,sb,probe:{id:t.id,px:AP?AP[0]:null,py:AP?AP[1]:null}},false,5);if(R.ev.first!==t.id)return 200+R.ev.dc;if(!P)return 0;if(R.ev.pots.includes(t.id)&&R.ev.dp<MC*1.6)return 0;return R.ev.dp+2};
  let lo=a0-.06,hi=a0+.06;/* 先粗掃找到能撞到子球的區間，再黃金分割 */let bestA=a0,bf=f(a0);for(let k=-4;k<=4;k++){if(!k)continue;const a=a0+k*.012,v=f(a);if(v<bf){bf=v;bestA=a}}if(bf===0)return{ang:bestA,err:0};if(bf>=200)return null;lo=bestA-.012;hi=bestA+.012;const gr=.618;let x1=hi-gr*(hi-lo),x2=lo+gr*(hi-lo),f1=f(x1),f2=f(x2);for(let i=0;i<11;i++){if(Math.min(f1,f2)===0)break;if(f1<f2){hi=x2;x2=x1;f2=f1;x1=hi-gr*(hi-lo);f1=f(x1)}else{lo=x1;x1=x2;f1=f2;x2=lo+gr*(hi-lo);f2=f(x2)}}const a=f1<f2?x1:x2,v=Math.min(f1,f2,bf);return{ang:v===bf?bestA:a,err:v}}
 function kickCands(s,cx,cy,lf,PL){const out=[];const B=G.balls;const direct=new Set(PL.map(p=>p.id));const tasks=[];
  for(const id of lf){const t=B.find(b=>b.id===id&&!b.in);if(!t)continue;const blocked=!segClear(B,cx,cy,t.x,t.y,[0,id],2*BR-.05);
@@ -269,32 +270,43 @@ let KBS={open:false,v:1,drag:false};function bsSlider(){const W=cv.width/px;cons
 function zoomRect(){return{x:KG.ox+4,y:KG.top+3,w:70,h:18}}
 let KG=null,KA={mv:-1,t0:0,raf:0},KANIM=false,KAIM=null,KSPIN={a:0,b:0},KCUE=null,KPLACE=false,KBIH=-1,KPOW=.35,KPV={k:"",T:null},KDT=0;
 const ASPD=1.6,RW=3;
-const PCOL={1:"#f6c90e",2:"#1f4fd8",3:"#d62828",4:"#5b2a86",5:"#f77f00",6:"#118a4e",7:"#7a1f1f",8:"#111111"};
-const SCOL={16:"#f4d03f",17:"#1e8449",18:"#7b4a24",19:"#1f4fd8",20:"#f78fb3",21:"#111111"};
+const PCOL={1:"#f2b705",2:"#1e4fc4",3:"#c1271b",4:"#5e2a9e",5:"#e86a10",6:"#147a40",7:"#7c2424",8:"#17171a"};
+const SCOL={16:"#e9c33c",17:"#177245",18:"#6e4423",19:"#1e4fc4",20:"#ef8fb5",21:"#17171a"};
 function bXY(x,y){return[KG.ox+x*KG.k,KG.oy+y*KG.k]}
 function bInv(px_,py_){return[(px_-KG.ox)/KG.k,(py_-KG.oy)/KG.k]}
 document.addEventListener("pointerdown",()=>{if(typeof sfxInit==="function")sfxInit()},{once:true});
 const BALLCACHE=new Map();
 function fxBallBase(id,r){const bucket=Math.max(4,Math.round(r*2)/2);const key=String(id)+":"+bucket;if(BALLCACHE.has(key))return BALLCACHE.get(key);
  const R=bucket,size=Math.ceil(R*2+4),c=document.createElement("canvas");c.width=size;c.height=size;const g=c.getContext("2d"),cx=size/2,cy=size/2;
- const base=id===0?"#f8f8f2":SNK?(id<=15?"#c1121f":SCOL[id]):(id>8?"#f8f8f2":PCOL[id]);
+ const base=id===0?"#f8f8f2":SNK?(id<=15?"#b81f26":SCOL[id]):(id>8?"#f8f8f2":PCOL[id]);
  g.beginPath();g.arc(cx,cy,R,0,7);g.fillStyle=base;g.fill();
- /* 條紋球色帶改由 drawBall 依物理姿態動態繪製，底圖只留白底 */
- let grad=g.createRadialGradient(cx-R*.38,cy-R*.43,R*.02,cx-R*.13,cy-R*.13,R*1.18);
- grad.addColorStop(0,"rgba(255,255,255,.72)");grad.addColorStop(.18,"rgba(255,255,255,.26)");grad.addColorStop(.43,"rgba(255,255,255,.055)");grad.addColorStop(.76,"rgba(0,0,0,.10)");grad.addColorStop(1,"rgba(0,0,0,.52)");
+ /* 條紋球色帶改由 drawBall 依物理姿態動態繪製，底圖只留白底；球體立體光影由 fxBallShade 統一疊加 */
+ let grad=g.createRadialGradient(cx-R*.30,cy-R*.35,R*.08,cx,cy,R*1.15);
+ grad.addColorStop(0,"rgba(255,255,255,.16)");grad.addColorStop(.55,"rgba(255,255,255,0)");grad.addColorStop(1,"rgba(0,0,0,.10)");
  g.fillStyle=grad;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
- grad=g.createRadialGradient(cx,cy,R*.48,cx,cy,R);grad.addColorStop(0,"rgba(0,0,0,0)");grad.addColorStop(.72,"rgba(0,0,0,.015)");grad.addColorStop(1,"rgba(0,0,0,.30)");
- g.fillStyle=grad;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
- grad=g.createRadialGradient(cx+R*.08,cy+R*.70,R*.02,cx+R*.08,cy+R*.70,R*.45);
- grad.addColorStop(0,"rgba(255,255,255,.28)");grad.addColorStop(.45,"rgba(255,255,255,.09)");grad.addColorStop(1,"rgba(255,255,255,0)");
- g.fillStyle=grad;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
- const hx=cx-R*.37,hy=cy-R*.43;grad=g.createRadialGradient(hx,hy,0,hx,hy,R*.30);
- grad.addColorStop(0,"rgba(255,255,255,.92)");grad.addColorStop(.35,"rgba(255,255,255,.48)");grad.addColorStop(1,"rgba(255,255,255,0)");
- g.fillStyle=grad;g.beginPath();g.ellipse(hx,hy,R*.28,R*.20,-.55,0,7);g.fill();
- g.fillStyle="rgba(255,255,255,.30)";g.beginPath();g.ellipse(cx-R*.13,cy-R*.72,R*.10,R*.045,-.3,0,7);g.fill();
- g.strokeStyle="rgba(0,0,0,.20)";g.lineWidth=Math.max(.5,R*.035);g.beginPath();g.arc(cx,cy,R-g.lineWidth*.5,0,7);g.stroke();
  const result={canvas:c,size,radius:R,base};BALLCACHE.set(key,result);
  if(BALLCACHE.size>180)BALLCACHE.delete(BALLCACHE.keys().next().value);
+ return result}
+const SHADECACHE=new Map();
+function fxBallShade(r){const bucket=Math.max(4,Math.round(r*2)/2);if(SHADECACHE.has(bucket))return SHADECACHE.get(bucket);
+ const R=bucket,size=Math.ceil(R*2+4),c=document.createElement("canvas");c.width=size;c.height=size;const g=c.getContext("2d"),cx=size/2,cy=size/2;
+ g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();
+ let grad=g.createRadialGradient(cx-R*.42,cy-R*.46,R*.04,cx-R*.42,cy-R*.46,R*1.62);
+ grad.addColorStop(0,"rgba(255,255,255,.60)");grad.addColorStop(.16,"rgba(255,255,255,.25)");grad.addColorStop(.38,"rgba(255,255,255,.04)");grad.addColorStop(.62,"rgba(0,0,0,.06)");grad.addColorStop(.85,"rgba(0,0,0,.30)");grad.addColorStop(1,"rgba(0,0,0,.48)");
+ g.fillStyle=grad;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+ const hx=cx-R*.40,hy=cy-R*.46;grad=g.createRadialGradient(hx,hy,0,hx,hy,R*.20);
+ grad.addColorStop(0,"rgba(255,255,255,.95)");grad.addColorStop(.4,"rgba(255,255,255,.38)");grad.addColorStop(1,"rgba(255,255,255,0)");
+ g.fillStyle=grad;g.beginPath();g.ellipse(hx,hy,R*.17,R*.105,-.55,0,7);g.fill();
+ grad=g.createRadialGradient(cx-R*.15,cy-R*.68,0,cx-R*.15,cy-R*.68,R*.32);
+ grad.addColorStop(0,"rgba(255,255,255,.15)");grad.addColorStop(1,"rgba(255,255,255,0)");
+ g.fillStyle=grad;g.beginPath();g.ellipse(cx-R*.15,cy-R*.68,R*.30,R*.10,-.3,0,7);g.fill();
+ grad=g.createRadialGradient(cx+R*.12,cy+R*.74,0,cx+R*.12,cy+R*.74,R*.44);
+ grad.addColorStop(0,"rgba(190,255,225,.12)");grad.addColorStop(1,"rgba(190,255,225,0)");
+ g.fillStyle=grad;g.beginPath();g.ellipse(cx+R*.12,cy+R*.74,R*.42,R*.15,0,0,7);g.fill();
+ g.restore();
+ g.strokeStyle="rgba(0,0,0,.22)";g.lineWidth=Math.max(.6,R*.04);g.beginPath();g.arc(cx,cy,R-g.lineWidth*.5,0,7);g.stroke();
+ const result={canvas:c,size};SHADECACHE.set(bucket,result);
+ if(SHADECACHE.size>60)SHADECACHE.delete(SHADECACHE.keys().next().value);
  return result}
 function qAxis(ax,ay,az,ang){const s=Math.sin(ang/2);return[Math.cos(ang/2),ax*s,ay*s,az*s]}
 function qMul(a,b){return[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]]}
@@ -308,29 +320,25 @@ function drawBall(x,y,r,id,roll){const c=ctx;const speed=roll&&Number.isFinite(r
   c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r*.985,0,7);c.clip();
   if(id>8){const a=Math.hypot(Z[0],Z[1]),b=Z[2],e=.52,ux=a>1e-6?Z[0]/a:1,uy=a>1e-6?Z[1]/a:0,wx=-uy,wy=ux;
    const f=(u,w)=>{const s2=1-u*u-w*w;return a*u+b*(s2>0?Math.sqrt(s2):0)};
-   const pts=[],N=28;for(let i=0;i<=N;i++){const w=-1+2*i/N,sm=Math.sqrt(Math.max(0,1-w*w));let lo=null,hi=null;const M=24;
+   const pts=[],N=44;for(let i=0;i<=N;i++){const w=-1+2*i/N,sm=Math.sqrt(Math.max(0,1-w*w));let lo=null,hi=null;const M=30;
     for(let j=0;j<=M;j++){const u=-sm+2*sm*j/M;if(Math.abs(f(u,w))<=e){if(lo===null)lo=u;hi=u}}
     if(lo!==null)pts.push([w,lo,hi])}
-   if(pts.length){c.beginPath();pts.forEach((pt,i)=>{const px=(ux*pt[1]+wx*pt[0])*r,py=(uy*pt[1]+wy*pt[0])*r;i?c.lineTo(px,py):c.moveTo(px,py)});
-    for(let i=pts.length-1;i>=0;i--){const pt=pts[i];c.lineTo((ux*pt[2]+wx*pt[0])*r,(uy*pt[2]+wy*pt[0])*r)}
+   if(pts.length>2){const P=pts.map(pt=>[(ux*pt[1]+wx*pt[0])*r,(uy*pt[1]+wy*pt[0])*r]),Q=pts.map(pt=>[(ux*pt[2]+wx*pt[0])*r,(uy*pt[2]+wy*pt[0])*r]);
+    c.beginPath();c.moveTo(P[0][0],P[0][1]);
+    for(let i=1;i<P.length-1;i++)c.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);
+    c.lineTo(P[P.length-1][0],P[P.length-1][1]);c.lineTo(Q[Q.length-1][0],Q[Q.length-1][1]);
+    for(let i=Q.length-2;i>0;i--)c.quadraticCurveTo(Q[i][0],Q[i][1],(Q[i][0]+Q[i-1][0])/2,(Q[i][1]+Q[i-1][1])/2);
     c.closePath();c.fillStyle=PCOL[id-8];c.fill()}}
   const nr=r*.46;
   for(const sgn of[1,-1]){const px=X[0]*sgn,py=X[1]*sgn,pz=X[2]*sgn;if(pz<=.02)continue;
    c.save();c.globalAlpha=Math.min(1,pz*2.5);
    c.transform(Y[0]*sgn*nr,Y[1]*sgn*nr,Z[0]*nr,Z[1]*nr,px*r,py*r);
-   if(id===0){c.fillStyle="#c0392b";c.beginPath();c.arc(0,0,.17,0,7);c.fill()}
-   else{c.fillStyle="#f7f7f2";c.beginPath();c.arc(0,0,1,0,7);c.fill();c.strokeStyle="rgba(0,0,0,.3)";c.lineWidth=.06;c.stroke();
-    c.fillStyle="#151515";c.font="900 1.22px system-ui";c.textAlign="center";c.textBaseline="middle";c.save();if(id>9)c.scale(.76,1);c.fillText(String(id),0,.05);c.restore()}
+   if(id===0){c.fillStyle="#b23a2e";c.beginPath();c.arc(0,0,.17,0,7);c.fill()}
+   else{const pg=c.createRadialGradient(-.32,-.38,.05,0,0,1.25);pg.addColorStop(0,"#ffffff");pg.addColorStop(.55,"#f4f4ee");pg.addColorStop(1,"#d7dad0");c.fillStyle=pg;c.beginPath();c.arc(0,0,1,0,7);c.fill();c.strokeStyle="rgba(0,0,0,.16)";c.lineWidth=.05;c.stroke();
+    c.font="900 1.18px system-ui";c.textAlign="center";c.textBaseline="middle";c.save();if(id>9)c.scale(.76,1);c.fillStyle="rgba(255,255,255,.55)";c.fillText(String(id),.015,.075);c.fillStyle="#191919";c.fillText(String(id),0,.05);c.restore()}
    c.restore()}
   c.restore()}
- {c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r*.97,0,7);c.clip();
-  const es=c.createRadialGradient(0,0,r*.55,0,0,r);es.addColorStop(0,"rgba(0,0,0,0)");es.addColorStop(.8,"rgba(0,0,0,.05)");es.addColorStop(1,"rgba(0,0,0,.26)");c.fillStyle=es;c.beginPath();c.arc(0,0,r,0,7);c.fill();
-  const hg=c.createRadialGradient(-r*.38,-r*.42,r*.02,-r*.38,-r*.42,r*.62);
-  hg.addColorStop(0,"rgba(255,255,255,.95)");hg.addColorStop(.35,"rgba(255,255,255,.45)");hg.addColorStop(1,"rgba(255,255,255,0)");
-  c.fillStyle=hg;c.beginPath();c.arc(-r*.38,-r*.42,r*.62,0,7);c.fill();
-  const rim=c.createRadialGradient(r*.55,r*.6,r*.1,r*.55,r*.6,r*1.05);
-  rim.addColorStop(0,"rgba(160,255,220,.20)");rim.addColorStop(.6,"rgba(160,255,220,.05)");rim.addColorStop(1,"rgba(0,0,0,.22)");
-  c.fillStyle=rim;c.beginPath();c.arc(0,0,r*.97,0,7);c.fill();c.restore()}
+ {const sh=fxBallShade(r);c.drawImage(sh.canvas,x-sh.size/2,y-sh.size/2)}
  c.restore()}
 function myTurnNow(){return!KANIM&&!G.over&&canActNow()&&G.turn===mySeat()}
 function curCue(){const c=cueBall();if(G.bih&&myTurnNow()&&KCUE)return KCUE;return c?[c.x,c.y]:[TW/2,TL*.8]}
@@ -393,15 +401,15 @@ function drawControls(W,H){const sr=spinRect(),ch=chipRect(),mine=myTurnNow();/*
  else{const pb=powRect(),fb=fireRect(),p=SH?SH.pow:KPOW;ctx.globalAlpha=mine||SH?1:.45;rr(pb.x,pb.y,pb.w,pb.h,9);ctx.fillStyle="rgba(0,0,0,.55)";ctx.fill();rr(pb.x,pb.y,Math.max(10,pb.w*p),pb.h,9);const pg=ctx.createLinearGradient(pb.x,0,pb.x+pb.w,0);pg.addColorStop(0,"#22c55e");pg.addColorStop(.6,"#facc15");pg.addColorStop(1,"#ef4444");ctx.fillStyle=pg;ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(pb.x+pb.w*p,pb.y+pb.h/2,pb.h/2+2,0,7);ctx.fill();const pt_=(pb.w<64?"":"力道 ")+Math.round(p*100)+"%";ctx.font="800 "+(pb.w<64?11:12)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="rgba(0,0,0,.85)";ctx.strokeText(pt_,pb.x+pb.w/2,pb.y+pb.h/2);ctx.fillStyle="#fff";ctx.fillText(pt_,pb.x+pb.w/2,pb.y+pb.h/2);
   const on=mine;rr(fb.x,fb.y,fb.w,fb.h,12);ctx.fillStyle=on?"#dc2626":"#5b4027";ctx.fill();ctx.strokeStyle=on?"#fecaca":"rgba(255,255,255,.25)";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#fff";ctx.font="900 14px system-ui";ctx.fillText("擊球",fb.x+fb.w/2,fb.y+fb.h/2);for(const d of[-1,1]){const r2=fineRect(d);rr(r2.x,r2.y,r2.w,r2.h,10);ctx.fillStyle=on?"#3b2a1a":"#2a1f14";ctx.fill();ctx.strokeStyle="#f2c46d";ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle="#fde68a";ctx.font="900 15px system-ui";ctx.fillText(d<0?"↺":"↻",r2.x+r2.w/2,r2.y+r2.h/2)}if(on&&KAIM&&!HTXT&&KSTW<W-110){ctx.fillStyle="#fde68a";ctx.font="700 12px system-ui";ctx.textAlign="right";ctx.fillText("方向 "+(((KAIM.ang*180/Math.PI)%360+360)%360).toFixed(2)+"°",W-6,12.5)}ctx.globalAlpha=1}
  ctx.restore()}
-function pvTrace(){const c=curCue(),pw=KPOW,o={cx:c[0],cy:c[1],ang:KAIM.ang,pow:pw,sa:KSPIN.a,sb:KSPIN.b};const key=[BSC,c[0].toFixed(1),c[1].toFixed(1),o.ang.toFixed(4),pw.toFixed(3),o.sa.toFixed(2),o.sb.toFixed(2),G.moveNo].join();if(KPV.k!==key){const R=simulate(G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b),o,true,14);KPV={k:key,T:{frames:R.frames,ids:R.ids}}}return KPV.T}
+function pvTrace(){const c=curCue(),pw=KPOW,o={cx:c[0],cy:c[1],ang:KAIM.ang,pow:pw,sa:KSPIN.a,sb:KSPIN.b};const key=[BSC,c[0].toFixed(1),c[1].toFixed(1),o.ang.toFixed(4),pw.toFixed(3),o.sa.toFixed(2),o.sb.toFixed(2),G.moveNo].join();if(KPV.k!==key){const R=simulate(G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b),o,true,14);KPV={k:key,T:{frames:R.frames,ids:R.ids,hit:R.hit}}}return KPV.T}
 function drawTrails(T){const F=T.frames;if(!F||!F.length)return;const p0=F[0];ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
  /* 母球第一次碰到子球的影格：之前虛線、之後實線 */const ci=T.ids.indexOf(0);let fc=-1;if(ci>=0&&p0[ci]){const lim=2*BR+.35;scan:for(let f=1;f<F.length;f++){const c=F[f][ci];if(!c)break;for(let j=0;j<T.ids.length;j++){if(j===ci)continue;const q=F[f][j];if(q&&Math.hypot(q[0]-c[0],q[1]-c[1])<=lim){fc=f;break scan}}}}
- let hitId=-1;if(fc>0&&ci>=0){let bd=1e9;for(let j=0;j<T.ids.length;j++){if(j===ci)continue;const q=F[fc][j],c=F[fc][ci];if(q&&c){const d=Math.hypot(q[0]-c[0],q[1]-c[1]);if(d<bd){bd=d;hitId=T.ids[j]}}}}
+ let hitId=-1;if(T.hit&&T.hit.id>0){hitId=T.hit.id;fc=Math.min(F.length-1,Math.max(1,Math.round(T.hit.f)))}else if(fc>0&&ci>=0){let bd=1e9;for(let j=0;j<T.ids.length;j++){if(j===ci)continue;const q=F[fc][j],c=F[fc][ci];if(q&&c){const d=Math.hypot(q[0]-c[0],q[1]-c[1]);if(d<bd){bd=d;hitId=T.ids[j]}}}}
  T.ids.forEach((id,i)=>{if(!p0[i])return;let moved=false;for(let f=1;f<F.length;f++){const q=F[f][i];if(!q||Math.abs(q[0]-p0[i][0])+Math.abs(q[1]-p0[i][1])>.4){moved=true;break}}if(!moved)return;
   const lw=Math.max(.7,Math.min(1.15,BR*KG.k*.13));const pts=[bXY(p0[i][0],p0[i][1])];let last=p0[i];
   for(let f=1;f<F.length;f++){const q=F[f][i];if(!q){let bp=POCKETS[0],bd=1e9;for(const P of POCKETS){const d=Math.hypot(P[0]-last[0],P[1]-last[1]);if(d<bd){bd=d;bp=P}}pts.push(bXY(Math.max(0,Math.min(TW,bp[0])),Math.max(0,Math.min(TL,bp[1]))));break}last=q;pts.push(bXY(q[0],q[1]))}
-  const seg=(a,b,dash)=>{if(b<=a)return;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(pts[a][0],pts[a][1]);for(let k=a+1;k<=b;k++)ctx.lineTo(pts[k][0],pts[k][1]);/* 自適應對比：先畫反差色的細外框，再畫主線，任何背景都看得清楚 */ctx.strokeStyle=id===0?"rgba(34,230,255,.38)":"rgba(0,0,0,.42)";ctx.lineWidth=lw+1.7;ctx.stroke();ctx.strokeStyle=id===0?"#ffffff":(id===hitId?"#ffd54a":"rgba(255,255,255,.82)");ctx.lineWidth=lw;ctx.stroke()};
-  const dash=id===0?[lw*5,lw*3.5]:[lw*4,lw*3],n=pts.length-1;
+  const seg=(a,b,dash)=>{if(b<=a)return;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(pts[a][0],pts[a][1]);for(let k=a+1;k<=b;k++)ctx.lineTo(pts[k][0],pts[k][1]);/* 自適應對比：先畫反差色的細外框，再畫主線，任何背景都看得清楚 */if(id===0){ctx.strokeStyle="rgba(34,230,255,.30)";ctx.lineWidth=lw+1.3;ctx.stroke();ctx.strokeStyle="#ffffff";ctx.lineWidth=lw;ctx.stroke()}else if(id===hitId){ctx.strokeStyle="rgba(0,0,0,.34)";ctx.lineWidth=lw*.95+1.1;ctx.stroke();ctx.strokeStyle="rgba(245,197,66,.92)";ctx.lineWidth=lw*.95;ctx.stroke()}else{ctx.strokeStyle="rgba(0,0,0,.26)";ctx.lineWidth=lw*.8+.9;ctx.stroke();ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=lw*.8;ctx.stroke()}};
+  const dash=id===0?[lw*5,lw*3.5]:(id===hitId?[lw*4.6,lw*3.2]:[lw*4,lw*3.4]),n=pts.length-1;
   if(id===0&&fc>0&&fc<=n){seg(0,fc,dash);seg(fc,n,[])}else seg(0,n,dash)});ctx.setLineDash([]);ctx.restore()}
 function poolAnimMaybe(){const T=G.trace;if(!T||KA.mv===G.moveNo)return;KA.mv=G.moveNo;KA.t0=performance.now();KA.fxi=0;KA.roll={};KA.oriPos={};if(G.moveNo<=1)G.oriStore={};KANIM=true;if(typeof fxReset==="function")fxReset();KAIM=null;KCUE=null;KPLACE=false;cancelAnimationFrame(KA.raf);const dur=T.frames.length/30/ASPD*1000;const finishAnim=()=>{KANIM=false;try{if(typeof fxRoll==="function")fxRoll(0)}catch(_){}try{if(G.ann&&G.annMv===G.moveNo)toast(G.ann,2200)}catch(_){}try{updPlayBtn()}catch(_){}try{draw()}catch(_){}};
 const step=()=>{KA.raf=requestAnimationFrame(step);try{if(!G.trace||performance.now()-KA.t0>=dur+4000){cancelAnimationFrame(KA.raf);finishAnim();return}if(performance.now()-KA.t0>=dur){cancelAnimationFrame(KA.raf);finishAnim();return}draw()}catch(e){KA._err=(KA._err||0)+1;if(KA._err>=3){cancelAnimationFrame(KA.raf);finishAnim()}}};KA._err=0;KA.raf=requestAnimationFrame(step)}
@@ -455,7 +463,7 @@ const AIPRE_MS=850;let AIPRE=null;
 function poolWait(){if(G.over||window.PAUSED)return false;const key=G.moveNo+"|"+G.turn;if(!AIPRE||AIPRE.key!==key){const o=aiIntent(G.turn);AIPRE={key,o,t:performance.now(),sh:o&&o.a==="sp"?parseShot(o.v):null};KPV.k="";if(typeof draw==="function")draw();setTimeout(()=>{try{draw()}catch(_){}},AIPRE_MS+20);return true}return performance.now()-AIPRE.t<AIPRE_MS}
 function poolTake(seat){const key=G.moveNo+"|"+seat;if(AIPRE&&AIPRE.key===key){const o=AIPRE.o;AIPRE=null;return o}return aiIntent(seat)}
 function aiPreShot(){if(!AIPRE||KANIM||G.over)return null;if(AIPRE.key!==G.moveNo+"|"+G.turn)return null;return AIPRE.sh}
-function pvTraceFor(o){const c=o.cx!=null?[o.cx,o.cy]:curCue();const key=["ai",BSC,c[0].toFixed(1),c[1].toFixed(1),o.ang.toFixed(4),o.pow.toFixed(3),(o.sa||0).toFixed(2),(o.sb||0).toFixed(2),G.moveNo].join();if(KPV.k!==key){const R=simulate(G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b),Object.assign({},o,{cx:c[0],cy:c[1]}),true,14);KPV={k:key,T:{frames:R.frames,ids:R.ids}}}return KPV.T}
+function pvTraceFor(o){const c=o.cx!=null?[o.cx,o.cy]:curCue();const key=["ai",BSC,c[0].toFixed(1),c[1].toFixed(1),o.ang.toFixed(4),o.pow.toFixed(3),(o.sa||0).toFixed(2),(o.sb||0).toFixed(2),G.moveNo].join();if(KPV.k!==key){const R=simulate(G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b),Object.assign({},o,{cx:c[0],cy:c[1]}),true,14);KPV={k:key,T:{frames:R.frames,ids:R.ids,hit:R.hit}}}return KPV.T}
 /* ===== 母子球撞擊瞬間：浮動放大圖，2 秒後消失 ===== */
 let HITP={mv:-1,t:0};
 function hitPopup(h){const ft=(performance.now()-KA.t0)/1000*ASPD*30;if(ft<h.f)return;if(HITP.mv!==G.moveNo){HITP={mv:G.moveNo,t:performance.now()}}const el=performance.now()-HITP.t;if(el>2000)return;
@@ -485,34 +493,36 @@ function pickMarks(r){pickSync();ctx.save();ctx.lineWidth=2;ctx.strokeStyle="#fa
  if(PICK.step>=1&&PICK.odds)PICK.odds.forEach((o,i)=>{const[x,y]=pocketScr(POCKETS[i]);const col=oddsCol(o);ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash(o.p>0?[]:[3,3]);ctx.beginPath();ctx.arc(x,y,Math.max(10,MC*KG.k*.85),0,7);ctx.stroke();ctx.setLineDash([]);const lab=o.p>0?Math.round(o.p*100)+"%":o.alt?"迂迴":"✕";ctx.font="800 10px system-ui";const tw=ctx.measureText(lab).width+8,ly=y+(y<KG.oy+TL*KG.k/2?MC*KG.k+12:-MC*KG.k-12),lx=Math.max(KG.ox+tw/2,Math.min(KG.ox+TW*KG.k-tw/2,x));ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";ctx.lineWidth=3;ctx.strokeStyle="rgba(0,0,0,.8)";ctx.strokeText(lab,lx,ly);ctx.fillStyle=col;ctx.fillText(lab,lx,ly);ctx.restore()});
  if(PICK.step>=2&&PICK.P){const[x,y]=pocketScr(PICK.P);ctx.beginPath();ctx.arc(x,y,Math.max(12,MC*KG.k),0,7);ctx.stroke();ctx.fillStyle="#facc15";ctx.font="900 11px system-ui";ctx.textAlign="center";ctx.fillText("②",x,y+(y<KG.oy+TL*KG.k/2?24:-18))}
  if(PICK.step>=3&&PICK.goal){const[x,y]=bXY(PICK.goal[0],PICK.goal[1]),d=Math.max(6,r);ctx.beginPath();ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d);ctx.moveTo(x+d,y-d);ctx.lineTo(x-d,y+d);ctx.stroke();ctx.beginPath();ctx.setLineDash([3,3]);ctx.arc(x,y,r,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#facc15";ctx.font="900 11px system-ui";ctx.textAlign="center";ctx.fillText("③",x,y-d-5)}ctx.restore()}
-function pickEval(o,c,goal,tid,P){const R=simulate(G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b),Object.assign({},o,{cx:c[0],cy:c[1]}),false,14);const ev=R.ev;if(!ev.pots.includes(tid)||ev.scratch)return{bad:true};const pp=ev.pp&&ev.pp[tid];if(pp){let bi=null,bd=1e9;for(const Q of POCKETS){const d=Math.hypot(Q[0]-pp[0],Q[1]-pp[1]);if(d<bd){bd=d;bi=Q}}if(bi!==P)return{bad:true}}const cu=R.B.find(b=>b.id===0);return{bad:false,d:goal?Math.hypot(cu.x-goal[0],cu.y-goal[1]):0}}
+function snkPotsLegal(ev){const on=snkOn(),fb=(G.fbNom||0)>0?G.fbNom:-1;const ok=id=>id===fb||(on==="R"?id<=15:on==="C"?id>=16:id===on);if(ev.pots.some(id=>!ok(id)))return false;if(on==="C"&&ev.pots.filter(id=>id>15&&id!==fb).length>1)return false;return true}
+function pickEval(o,c,goal,tid,P){const R=simulate(G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b),Object.assign({},o,{cx:c[0],cy:c[1]}),false,14);const ev=R.ev;if(!ev.pots.includes(tid)||ev.scratch)return{bad:true};if(!legalFirst(G.turn).includes(ev.first))return{bad:true};if(SNK&&!snkPotsLegal(ev))return{bad:true};const pp=ev.pp&&ev.pp[tid];if(pp){let bi=null,bd=1e9;for(const Q of POCKETS){const d=Math.hypot(Q[0]-pp[0],Q[1]-pp[1]);if(d<bd){bd=d;bi=Q}}if(bi!==P)return{bad:true}}const cu=R.B.find(b=>b.id===0);return{bad:false,d:goal?Math.hypot(cu.x-goal[0],cu.y-goal[1]):0}}
 /* 規則上是否合法（不犯規、且把指定球打進） */
 function pickLegal(s,o,c,tid){const S=snapG();const q=Object.assign({},o,{cx:G.bih?c[0]:null,cy:G.bih?c[1]:null});const n0=G.pot[s].length;const ok=applySpecialSim(s,q);const good=ok&&!/犯規/.test(G.ann)&&G.pot[s].slice(n0).includes(tid)&&!(G.over&&G.score&&G.score.win!==s);restoreG(S);return good}
 /* 路徑：直接 → 一顆星／兩顆星（母球吃庫）→ 翻袋（子球吃庫進袋）→ 一顆星＋翻袋 */
-function pickRoutes(s,c,t,P){const R=[];const px=P[0]-t.x,py=P[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;const need=d=>Math.sqrt(2*MU_R*GR*d*1.6)/VMAX;
- const clearTP=segClear(G.balls,t.x,t.y,P[0],P[1],[0,t.id],2*BR-.05);
+function pickRoutes(s,c,t,P){const R=[];const AP=aimP(P);const px=AP[0]-t.x,py=AP[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;const need=d=>Math.sqrt(2*MU_R*GR*d*1.6)/VMAX;
+ const clearTP=segClear(G.balls,t.x,t.y,AP[0],AP[1],[0,t.id],2*BR-.05);
  if(clearTP&&segClear(G.balls,c[0],c[1],gx,gy,[0,t.id],2*BR-.05))R.push({name:"直接",ang:Math.atan2(gy-c[1],gx-c[0]),pow:need(Math.hypot(gx-c[0],gy-c[1])+pd),exact:true});
  const RL=railLines(),add=(name,m,base,n)=>{const a0=Math.atan2(m[1]-c[1],m[0]-c[0]),pw=Math.min(1,need(base)/Math.pow(.86,n)*1.6+.05);const r=kickSearch(c[0],c[1],t,P,a0,pw,0);if(r&&r.err<.5)R.push({name,ang:r.ang,pow:pw})};
  /* 母球吃庫到假想球位置（子球到袋口須通） */if(clearTP){for(const r of RL){const m=mirror([gx,gy],r);add("一顆星",m,Math.hypot(m[0]-c[0],m[1]-c[1])+pd,1)}for(let i=0;i<4;i++)for(let j=0;j<4;j++){if(i===j||RL[i][0]===RL[j][0])continue;const m=mirror(mirror([gx,gy],RL[j]),RL[i]);add("兩顆星",m,Math.hypot(m[0]-c[0],m[1]-c[1])+pd,2)}}
- /* 翻袋：子球先吃一庫再進袋（袋口對庫邊鏡射） */for(const r of RL){const P2=mirror(P,r);const qx=P2[0]-t.x,qy=P2[1]-t.y,qd=Math.hypot(qx,qy);const g2=[t.x-qx/qd*2*BR,t.y-qy/qd*2*BR];if(segClear(G.balls,c[0],c[1],g2[0],g2[1],[0,t.id],2*BR-.05))add("翻袋",g2,Math.hypot(g2[0]-c[0],g2[1]-c[1])+qd*1.3,1);else for(const r2 of RL){const m=mirror(g2,r2);add("一顆星翻袋",m,Math.hypot(m[0]-c[0],m[1]-c[1])+qd*1.3,2)}}
+ /* 翻袋：子球先吃一庫再進袋（袋口對庫邊鏡射） */for(const r of RL){const P2=mirror(AP,r);const qx=P2[0]-t.x,qy=P2[1]-t.y,qd=Math.hypot(qx,qy);const g2=[t.x-qx/qd*2*BR,t.y-qy/qd*2*BR];if(segClear(G.balls,c[0],c[1],g2[0],g2[1],[0,t.id],2*BR-.05))add("翻袋",g2,Math.hypot(g2[0]-c[0],g2[1]-c[1])+qd*1.3,1);else for(const r2 of RL){const m=mirror(g2,r2);add("一顆星翻袋",m,Math.hypot(m[0]-c[0],m[1]-c[1])+qd*1.3,2)}}
  return R}
 function routeName(R,tid){const ev=R.ev;const k=ev.cr0||0;let n=ev.first!==tid?"組合球／借球":k===0?"直接":k===1?"一顆星":k===2?"兩顆星":k+"顆星";if(ev.objRail&&ev.objRail.has&&ev.objRail.has(tid)&&ev.first===tid)n+=(n==="直接"?"翻袋":"＋翻袋");return n}
-function pickSolve(){const s=G.turn,c=curCue(),t=G.balls.find(b=>b.id===PICK.tid&&!b.in),P=PICK.P,goal=PICK.goal;if(!t||!P)return;const ctx0={s,c,t,P,goal,mv0:G.moveNo,tid0:PICK.tid};
+function pickSolve(){const s=G.turn,c=curCue(),t=G.balls.find(b=>b.id===PICK.tid&&!b.in),P=PICK.P,goal=PICK.goal;if(!t||!P)return;const ctx0={s,c,t,P,goal,mv0:G.moveNo,tid0:PICK.tid,bsc:BSC};
  const routes=pickRoutes(s,c,t,P);const VAL=[];
- for(const rt of routes.slice(0,9)){const ms=rt.exact?[.7,.9,1.1,1.4,1.8,2.3,2.9,3.6]:[.75,1,1.3,1.7,2.2];const sbs=rt.exact?[-.9,-.6,-.3,0,.3,.6,.9]:[-.5,0,.5];const sas=rt.exact?[0,.5,-.5]:[0];
-  for(const m of ms)for(const sb of sbs)for(const sa of sas){const pw=Math.max(.03,Math.min(1,rt.pow*m+.02));let ang=rt.ang;if(!rt.exact){const r=kickSearch(c[0],c[1],t,P,rt.ang,pw,sb);if(!r||r.err>.5)continue;ang=r.ang}const o={ang,pow:pw,sa,sb,route:rt.name};const e=pickEval(o,c,goal,t.id,P);if(!e.bad){o.d=e.d;VAL.push(o)}}}
+ for(const rt of routes.slice(0,9)){if(rt.exact){const kr=kickSearch(c[0],c[1],t,P,rt.ang,Math.min(1,rt.pow*2.2+.05),0);if(kr&&kr.err<.5)rt.ang=kr.ang}const ms=rt.exact?[.7,.9,1.1,1.4,1.8,2.3,2.9,3.6]:[.75,1,1.3,1.7,2.2];const sbs=rt.exact?[-.9,-.6,-.3,0,.3,.6,.9]:[-.5,0,.5];const sas=rt.exact?[0,.5,-.5]:[0];
+  for(const m of ms)for(const sb of sbs)for(const sa of sas){const pw=Math.max(.03,Math.min(1,rt.pow*m+.02));const angs=(rt.exact&&sb===0&&sa===0)?[rt.ang,rt.ang-.003,rt.ang+.003]:[rt.ang];for(const ang0 of angs){let ang=ang0;if(!rt.exact){const r=kickSearch(c[0],c[1],t,P,rt.ang,pw,sb);if(!r||r.err>.5)continue;ang=r.ang}const o={ang,pow:pw,sa,sb,route:rt.name};const e=pickEval(o,c,goal,t.id,P);if(!e.bad){o.d=e.d;VAL.push(o)}}}}
  if(pickFinish(ctx0,VAL,false))return;
  /* 常規路徑都不行：不擇手段——全方位掃描（任何角度、力道、旋轉；含組合球、借球、多庫、翻袋），再精修 */pickGlobal(ctx0)}
-function pickStale(x){return G.moveNo!==x.mv0||PICK.tid!==x.tid0||PICK.P!==x.P||PICK.goal!==x.goal}
+function pickStale(x){return G.moveNo!==x.mv0||PICK.tid!==x.tid0||PICK.P!==x.P||PICK.goal!==x.goal||BSC!==x.bsc}
+function pickRestartIfBsc(x){if(BSC!==x.bsc&&G.moveNo===x.mv0&&PICK.tid===x.tid0&&PICK.P===x.P&&PICK.goal===x.goal&&PICK.step===2){PICK.prog=0;setTimeout(pickSolve,30);return true}return false}
 function pickGlobal(x){const{c,t,P}=x;const all=G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b);const seeds=[];const jobs=[];for(let i=0;i<720;i++)for(const pw of[.32,.58,.9])jobs.push([i*Math.PI/360,pw]);let k=0;PICK.prog=0;
- const evalF=(ang,pow,sb,sa)=>{const R=simulate(all,{cx:c[0],cy:c[1],ang,pow,sa:sa||0,sb:sb||0,probe:{id:t.id,px:P[0],py:P[1]}},false,10);const ev=R.ev;let f;if(ev.pots.includes(t.id)&&ev.pp&&ev.pp[t.id]){let bi=null,bd=1e9;for(const Q of POCKETS){const d=Math.hypot(Q[0]-ev.pp[t.id][0],Q[1]-ev.pp[t.id][1]);if(d<bd){bd=d;bi=Q}}f=bi===P&&!ev.scratch?0:30}else f=ev.dp<1e8?ev.dp+2:999;return f};
- const step1=()=>{if(pickStale(x))return;const t0=performance.now();while(k<jobs.length&&performance.now()-t0<40){const[a,pw]=jobs[k++];const f=evalF(a,pw);if(f<14)seeds.push({ang:a,pow:pw,f})}PICK.prog=Math.round(k/jobs.length*60);draw();if(k<jobs.length){setTimeout(step1,0);return}seeds.sort((a,b)=>a.f-b.f);refine(seeds.slice(0,24),0,[])};
- const refine=(S,i,VAL)=>{if(pickStale(x))return;const t0=performance.now();while(i<S.length&&performance.now()-t0<40){const sd=S[i++];for(const pm of[1,.85,1.2])for(const sb of[0,-.5,.5]){const pw=Math.max(.03,Math.min(1,sd.pow*pm));let lo=sd.ang-.0045,hi=sd.ang+.0045,best=sd.ang,bf=evalF(sd.ang,pw,sb);for(let it=0;it<12&&bf>0;it++){const a1=lo+(hi-lo)*.382,a2=lo+(hi-lo)*.618,f1=evalF(a1,pw,sb),f2=evalF(a2,pw,sb);if(f1<bf){bf=f1;best=a1}if(f2<bf){bf=f2;best=a2}if(f1<f2)hi=a2;else lo=a1}if(bf===0){const o={ang:best,pow:pw,sa:0,sb};const e=pickEval(o,c,x.goal,t.id,P);if(!e.bad){const R=simulate(all,Object.assign({},o,{cx:c[0],cy:c[1]}),false,10);o.route=routeName(R,t.id);o.d=e.d;VAL.push(o)}}}}PICK.prog=60+Math.round(i/Math.max(1,S.length)*40);draw();if(i<S.length){setTimeout(()=>refine(S,i,VAL),0);return}PICK.prog=0;pickFinish(x,VAL,true)};
+ const LF=legalFirst(G.turn);const evalF=(ang,pow,sb,sa)=>{const R=simulate(all,{cx:c[0],cy:c[1],ang,pow,sa:sa||0,sb:sb||0,probe:{id:t.id,px:P[0],py:P[1]}},false,10);const ev=R.ev;let f;if(ev.pots.includes(t.id)&&ev.pp&&ev.pp[t.id]){let bi=null,bd=1e9;for(const Q of POCKETS){const d=Math.hypot(Q[0]-ev.pp[t.id][0],Q[1]-ev.pp[t.id][1]);if(d<bd){bd=d;bi=Q}}f=bi===P&&!ev.scratch&&LF.includes(ev.first)&&(!SNK||snkPotsLegal(ev))?0:30}else f=ev.dp<1e8?ev.dp+2:999;return f};
+ const step1=()=>{if(pickStale(x)){pickRestartIfBsc(x);return}const t0=performance.now();while(k<jobs.length&&performance.now()-t0<40){const[a,pw]=jobs[k++];const f=evalF(a,pw);if(f<14)seeds.push({ang:a,pow:pw,f})}PICK.prog=Math.round(k/jobs.length*60);draw();if(k<jobs.length){setTimeout(step1,0);return}seeds.sort((a,b)=>a.f-b.f);refine(seeds.slice(0,24),0,[])};
+ const refine=(S,i,VAL)=>{if(pickStale(x)){pickRestartIfBsc(x);return}const t0=performance.now();while(i<S.length&&performance.now()-t0<40){const sd=S[i++];for(const pm of[1,.85,1.2])for(const sb of[0,-.5,.5]){const pw=Math.max(.03,Math.min(1,sd.pow*pm));let lo=sd.ang-.0045,hi=sd.ang+.0045,best=sd.ang,bf=evalF(sd.ang,pw,sb);for(let it=0;it<12&&bf>0;it++){const a1=lo+(hi-lo)*.382,a2=lo+(hi-lo)*.618,f1=evalF(a1,pw,sb),f2=evalF(a2,pw,sb);if(f1<bf){bf=f1;best=a1}if(f2<bf){bf=f2;best=a2}if(f1<f2)hi=a2;else lo=a1}if(bf===0){const o={ang:best,pow:pw,sa:0,sb};const e=pickEval(o,c,x.goal,t.id,P);if(!e.bad){const R=simulate(all,Object.assign({},o,{cx:c[0],cy:c[1]}),false,10);o.route=routeName(R,t.id);o.d=e.d;VAL.push(o)}}}}PICK.prog=60+Math.round(i/Math.max(1,S.length)*40);draw();if(i<S.length){setTimeout(()=>refine(S,i,VAL),0);return}PICK.prog=0;pickFinish(x,VAL,true)};
  setTimeout(step1,0)}
 function pickFinish(x,VAL,final){const{s,c,t,P,goal}=x;let best=null;const LEG=[];
  if(goal){VAL.sort((a,b)=>a.d-b.d);for(const o of VAL){if(pickLegal(s,o,c,t.id)){LEG.push(o);if(LEG.length>=3)break}}best=LEG[0]||null}
- else{const pool=VAL.slice(0,220);for(const o of pool){o.cx=G.bih?c[0]:null;o.cy=G.bih?c[1]:null;o.v=scoreShot(s,o)}pool.sort((a,b)=>b.v-a.v);for(const o of pool){if(!pickLegal(s,o,c,t.id))continue;LEG.push(o);if(LEG.length>=5)break}for(const o of LEG){o.vd=scoreShot(s,o,true);if(!best||o.vd>best.vd)best=o}}
- if(pickStale(x))return true;
+ else{const pool=VAL.slice(0,220);for(const o of pool){o.cx=G.bih?c[0]:null;o.cy=G.bih?c[1]:null;o.v=scoreShot(s,o)}pool.sort((a,b)=>b.v-a.v);for(const o of pool){if(!pickLegal(s,o,c,t.id))continue;LEG.push(o);if(LEG.length>=5)break}for(const o of LEG){o.vd=scoreShot(s,o,true)+(o.route==="直接"?12:o.route==="翻袋"?4:0);if(!best||o.vd>best.vd)best=o}}
+ if(pickStale(x)){pickRestartIfBsc(x);return true}
  if(best&&goal){for(let it=0;it<3;it++){let imp=false;for(const ch of[{pow:best.pow*.96},{pow:best.pow*1.04},{sb:best.sb+.12},{sb:best.sb-.12},{sa:(best.sa||0)+.15},{sa:(best.sa||0)-.15}]){const o=Object.assign({},best,ch);o.pow=Math.max(.02,Math.min(1,o.pow));o.sb=Math.max(-1,Math.min(1,o.sb));o.sa=Math.max(-1,Math.min(1,o.sa));const e=pickEval(o,c,goal,t.id,P);if(!e.bad&&e.d<best.d-.2&&pickLegal(s,o,c,t.id)){o.d=e.d;best=o;imp=true}}if(!imp)break}}
  if(!best){if(!final)return false;PICK={mv:G.moveNo,step:0,tid:0,P:null,goal:null};toast("無法達成：已試過直接、一顆星、兩顆星、翻袋、組合球、借球及全方位掃描，都無法在不犯規的情況下把這顆球打進指定袋口。請重新點選 ①②③",3000);draw();return true}
  KAIM={ang:best.ang};KPOW=Math.round(best.pow*1000)/1000;KSPIN={a:Math.round((best.sa||0)*100)/100,b:Math.round(best.sb*100)/100};KPV.k="";const rn="（"+best.route+"）";if(goal){PICK.step=4;toast("已設定"+rn+"：力道 "+Math.round(best.pow*100)+"%、"+spinName(best.sa,best.sb)+"，母球預計停在離指定點 "+best.d.toFixed(0)+" 公分處",2400)}else{PICK.auto=true;toast("已設定"+rn+"：力道 "+Math.round(best.pow*100)+"%、"+spinName(best.sa,best.sb)+"（AI 自動走位）",2000)}draw();return true}
@@ -520,10 +530,10 @@ function pickFinish(x,VAL,final){const{s,c,t,P,goal}=x;let best=null;const LEG=[
 /* ===== 點了子球：估算每個袋口的進球機率，用顏色標示並自動挑最大的 ===== */
 function oddsCol(o){return o.p>=.8?"#22c55e":o.p>=.5?"#a3e635":o.p>=.2?"#facc15":o.p>0?"#fb923c":o.alt?"#60a5fa":"#ef4444"}
 function pocketOdds(tid){const c=curCue(),t=G.balls.find(b=>b.id===tid&&!b.in);const s=G.turn;const all=G.balls.map(b=>b.id===0?Object.assign({},b,{in:false}):b);
- return POCKETS.map(P=>{const px=P[0]-t.x,py=P[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;const clearTP=segClear(G.balls,t.x,t.y,P[0],P[1],[0,t.id],2*BR-.05),clearCG=segClear(G.balls,c[0],c[1],gx,gy,[0,t.id],2*BR-.05);
+ return POCKETS.map(P=>{const AP=aimP(P);const px=AP[0]-t.x,py=AP[1]-t.y,pd=Math.hypot(px,py);const gx=t.x-px/pd*2*BR,gy=t.y-py/pd*2*BR;const clearTP=segClear(G.balls,t.x,t.y,AP[0],AP[1],[0,t.id],2*BR-.05),clearCG=segClear(G.balls,c[0],c[1],gx,gy,[0,t.id],2*BR-.05);
   if(!clearTP||!clearCG)return{p:0,alt:true};const ang=Math.atan2(gy-c[1],gx-c[0]),d1=Math.hypot(gx-c[0],gy-c[1]);const cs=((gx-c[0])*px+(gy-c[1])*py)/(d1*pd);if(cs<.12)return{p:0,alt:true};
   const need=Math.sqrt(2*MU_R*GR*(d1*1.7+pd/(cs*cs+.2)))/VMAX,pow=Math.min(1,need*1.8+.04);
-  /* 對方向加入小誤差（約 ±0.25°）試打，進袋比例＝機率；再確認不犯規 */let ok=0,n=0;for(const da of[0,-.0022,.0022,-.0044,.0044]){n++;const o={ang:ang+da,pow,sa:0,sb:0};const e=pickEval(o,c,null,t.id,P);if(!e.bad)ok++}let p=ok/n;if(p>0&&!pickLegal(s,{ang,pow,sa:0,sb:0},c,t.id))p=0;return{p,alt:p===0}})}
+  /* 對方向加入小誤差（約 ±0.25°）試打，進袋比例＝機率；再確認不犯規 */let ok=0,n=0;for(const da of[0,-.003,.003,-.006,.006,-.01,.01]){n++;const o={ang:ang+da,pow,sa:0,sb:0};const e=pickEval(o,c,null,t.id,P);if(!e.bad)ok++}let p=ok/n;if(p>0&&!pickLegal(s,{ang,pow,sa:0,sb:0},c,t.id))p=0;return{p,alt:p===0}})}
 function pickStart(tid){PICK={mv:G.moveNo,step:1,tid,P:null,goal:null,odds:pocketOdds(tid)};let bi=-1,bp=0;PICK.odds.forEach((o,i)=>{if(o.p>bp){bp=o.p;bi=i}});
  if(bi>=0){PICK.P=POCKETS[bi];PICK.step=2;PICK.auto=false;toast("AI 自動挑選進球機率最高的袋口（"+Math.round(bp*100)+"%），不同意可點其他袋口",1800);setTimeout(pickSolve,30)}
  else toast("沒有可直接進的袋口，請點選袋口（藍色＝需迂迴，AI 會嘗試其他路徑）",2200)}
