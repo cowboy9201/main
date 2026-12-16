@@ -98,12 +98,12 @@ function hfxNum(k,x,y,cell){const fs=Math.max(11,Math.min(20,(cell||40)*.42));ct
 </script><style id="bwCss">@media (max-width:360px){#msg .rt.rt td,#msg .rt.rt th{padding:5px 2px!important;font-size:12px!important}#msg .rt.rt td:first-child{max-width:72px}}#msg .rt td,#msg .rt th{padding:5px 4px!important;font-size:12.5px!important}#msg .rt td:first-child{max-width:92px;overflow:hidden;text-overflow:ellipsis}#msg{box-sizing:border-box;max-width:94vw!important;padding-left:12px!important;padding-right:12px!important}.bw2{display:flex;gap:10px}.bw2>div{flex:1 1 0;min-width:0}.bw2 .seg button{font-size:13px;padding:10px 0;white-space:nowrap}
 #game{background:#0d0820}#bwScr{width:100%;padding:3px 4px;background:linear-gradient(135deg,#1b0f4a,#3a0f6b 45%,#0b4a7a)}table.sb{border-collapse:collapse;width:100%;table-layout:fixed}.sb th,.sb td{border:1px solid #6a5acd88;text-align:center;padding:0;font-size:11px;line-height:1.15;color:#fff}.sb th{color:#22e6ff;background:#0006}.sb th:first-child,.sb .nm{width:48px;font-weight:800;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:clip}.sb th:last-child,.sb .tt{width:34px;font-size:13px;font-weight:900;color:#ffc83d}.sb th:nth-child(11){width:10.5%}.sb tr.cur .nm{background:#ff3db8}.sb td.fc{background:#ffc83d33;box-shadow:inset 0 0 0 1px #ffc83d}
 .mk{display:flex}.mk span{flex:1;min-width:0;height:13px;border-left:1px solid #6a5acd88;border-bottom:1px solid #6a5acd88;color:#7cff7c;font-weight:800;font-size:10px;line-height:13px}.mk span:first-child{border-left:0}.cs{font-weight:800;font-size:11px;height:14px;line-height:14px}
-#game #boardWrap{padding:0;min-height:110px}#boardWrap canvas{box-shadow:none;border-radius:0}#pd{position:absolute;left:4px;top:4px;z-index:2;pointer-events:none;background:#0007;border-radius:8px;width:72px;height:auto}#bwInf{position:absolute;right:4px;top:4px;z-index:2;pointer-events:none;background:#0008;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.35;color:#bfe9ff;text-align:right;max-width:46%}#bwInf b{color:#fff}#bwEv{position:absolute;left:0;right:0;bottom:12%;z-index:2;text-align:center;pointer-events:none;font-size:clamp(17px,6vw,28px);font-weight:900;color:#ffe14d;text-shadow:0 0 6px #000,0 2px 4px #000}
+#game #boardWrap{padding:0;min-height:110px}#boardWrap canvas{box-shadow:none;border-radius:0}#bwInf,#bwSpd{position:absolute;top:5px;z-index:2;pointer-events:none;background:#0008;border-radius:8px;padding:4px 7px;font-size:12px;line-height:1.35;color:#bfe9ff;max-width:27%;box-sizing:border-box}#bwInf{left:5px}#bwSpd{right:5px;text-align:center}#bwInf b:first-child{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bwInf b,#bwSpd b{color:#fff}#bwSpd b{display:block;font-size:15px;line-height:1.15}#bwEv{position:absolute;left:0;right:0;top:24%;line-height:1.3;z-index:2;text-align:center;pointer-events:none;font-size:clamp(17px,6vw,26px);font-weight:900;color:#ffe14d;text-shadow:0 0 6px #000,0 2px 4px #000}
 #bwCtl{width:100%;max-width:620px;padding:4px 8px;display:flex;flex-direction:column;gap:3px}#bwCtl.off{display:none}#bwTip{font-size:12px;line-height:1.3;color:#ffe08a;font-weight:700}#bwTip:empty{display:none}#stys{display:flex;gap:5px}#stys button,.bwh button{flex:1 1 0;min-width:0;padding:7px 2px;border-radius:9px;background:#2b1e57;border:1.5px solid #5b49b8;color:#fff;font:700 13px system-ui;white-space:nowrap}#stys button.on,.bwh button.on{background:#ff3db8;border-color:#fff}#stys #bGear{background:#123a52;border-color:#22e6ff}
 #bwCtl label{display:flex;align-items:center;gap:8px;font-size:13px;color:#fff;height:27px}#bwCtl label span{flex:0 0 82px;white-space:nowrap}#bwCtl label input{flex:1;min-width:0;margin:0;accent-color:#22a7ff}#cols{display:flex;gap:7px;height:27px;align-items:center}.dot{width:25px;height:25px;padding:0;border-radius:50%;border:2.5px solid #444}.dot.on{border-color:#fff;box-shadow:0 0 6px #fff}.bwh{display:flex;gap:6px;align-items:center;height:27px;font-size:13px;color:#fff}.bwh button{flex:0 0 64px;padding:3px 2px}
 .bar #bThrow{flex:2 1 auto;max-width:170px;background:linear-gradient(#ff3db8,#b0127f)!important;border-color:#ffc83d!important;color:#fff}.bar #bThrow:disabled{opacity:.5}
 @media (max-width:360px){#game .bar{gap:3px;padding-left:4px;padding-right:4px}#game .bar button{font-size:min(var(--bf,15px),12.5px);padding-left:.15em;padding-right:.15em}}
-@media (orientation:landscape) and (max-height:600px){#game{display:grid!important;grid-template-columns:44% minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}#game.hidden{display:none!important}#game>.top{grid-column:1/-1;grid-row:1}#game>.bar{grid-column:1/-1;grid-row:4;padding:3px 6px!important}#game>#boardWrap{grid-column:1;grid-row:2/4;width:100%;height:100%}#game>#bwScr{grid-column:2;grid-row:2}#game>#bwCtl{grid-column:2;grid-row:3;align-self:start;max-width:none;padding:3px 8px;gap:2px}#bwCtl label,#cols,.bwh{height:22px}#stys button{padding:4px 2px}.mk span{height:11px;line-height:11px;font-size:9px}.cs{height:12px;line-height:12px;font-size:10px}.sb th{font-size:9px}#bwTip{font-size:11px}#pd{width:60px}#bwInf{font-size:11px}}</style></head>
+@media (orientation:landscape) and (max-height:600px){#game{display:grid!important;grid-template-columns:44% minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}#game.hidden{display:none!important}#game>.top{grid-column:1/-1;grid-row:1}#game>.bar{grid-column:1/-1;grid-row:4;padding:3px 6px!important}#game>#boardWrap{grid-column:1;grid-row:2/4;width:100%;height:100%}#game>#bwScr{grid-column:2;grid-row:2}#game>#bwCtl{grid-column:2;grid-row:3;align-self:start;max-width:none;padding:3px 8px;gap:2px}#bwCtl label,#cols,.bwh{height:22px}#stys button{padding:4px 2px}.mk span{height:11px;line-height:11px;font-size:9px}.cs{height:12px;line-height:12px;font-size:10px}.sb th{font-size:9px}#bwTip{font-size:11px}#bwInf,#bwSpd{font-size:11px;padding:3px 5px}}</style></head>
 <body>
 
 <div id="lobby">
@@ -116,7 +116,7 @@ function hfxNum(k,x,y,cell){const fs=Math.max(11,Math.min(20,(cell||40)*.42));ct
   <div class="field"><label>AI 投球節奏</label><div class="seg" id="segLv"><button data-v="1">快速</button><button data-v="2">標準</button><button data-v="3">從容</button></div></div>
   <div class="row2"><button class="big b-net" id="btnNet">連線對戰</button><button class="big b-ai" id="btnAi">單機開始</button></div>
   <div id="lobbyStatus"></div>
-  <div class="ver" id="ver">v1.0.53　民國115年12月16日20:25改版</div>
+  <div class="ver" id="ver">v1.0.53　民國115年12月16日21:18改版</div>
  </div>
 </div>
 
@@ -127,7 +127,7 @@ function hfxNum(k,x,y,cell){const fs=Math.max(11,Math.min(20,(cell||40)*.42));ct
   <div class="pl" id="plW"><span class="st w"></span><span class="nm" id="nmW">黑</span><span class="cap" id="capW"></span></div>
  </div>
  <div id="bwScr"><div id="sbw"></div></div>
- <div id="boardWrap"><canvas id="cv"></canvas><svg id="pd" width="86" height="84" viewBox="0 0 86 84"></svg><div id="bwInf"></div><div id="bwEv"></div></div>
+ <div id="boardWrap"><canvas id="cv"></canvas><div id="bwInf"></div><div id="bwSpd"></div><div id="bwEv"></div></div>
  <div id="bwCtl"><div id="bwTip" aria-live="polite"></div><div id="stys"><button id="bGear">選球</button></div>
   <div id="slid"><label><span id="sl"></span><input type="range" id="sx" min="-.45" max=".45" step=".01" aria-label="站位"></label><label><span id="al"></span><input type="range" id="an" min="-4" max="4" step=".1" aria-label="角度"></label><label><span id="pl"></span><input type="range" id="sp" min="5" max="10" step=".1" aria-label="球速"></label></div>
   <div id="gear" class="hidden"><label><span id="wl"></span><input type="range" id="bw" min="6" max="16" step="1" aria-label="球重"></label><div id="cols"></div><div class="bwh"><span>慣用手</span><button id="hR">右手</button><button id="hL">左手</button></div></div></div>
@@ -267,7 +267,7 @@ const ME=(function(){let m=String(window.name||"").match(/(?:^|;)klk=([\w-]+)/);
 const cv=$("cv"),ctx=cv.getContext("2d");let ghost=-1,cell=20,pad=8,px=1;
 let ZM={z:1,x:0,y:0},cssS=200,cssW=200,cssH=200;let SELC=new Set(),SORT="rank",HITS=[];const SPK=[0,0,0,0];
 function viewSeat(){const s=mySeat();return s<0?0:s}
-function layout(){const w=$("boardWrap").clientWidth-4,h=$("boardWrap").clientHeight-4;cssW=Math.max(200,w);cssH=Math.max(200,h);cssS=Math.max(cssW,cssH);cv.style.width=cssW+"px";cv.style.height=cssH+"px";zoomSet(1,0,0);rez()}
+function layout(){const w=$("boardWrap").clientWidth-4,h=$("boardWrap").clientHeight-4;cssW=Math.max(200,w);cssH=Math.max(90,h);cssS=Math.max(cssW,cssH);cv.style.width=cssW+"px";cv.style.height=cssH+"px";zoomSet(1,0,0);rez()}
 function rez(){const d=window.devicePixelRatio||1;px=Math.min(d*ZM.z,4096/cssS);const W=Math.round(cssW*px),H=Math.round(cssH*px);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}draw()}
 function zoomSet(z,x,y){z=Math.max(1,Math.min(5,z));x=Math.min(0,Math.max(cssW-z*cssW,x));y=Math.min(0,Math.max(cssH-z*cssH,y));if(z===1){x=y=0}ZM={z,x,y};cv.style.transform=z===1?"":"translate("+x+"px,"+y+"px) scale("+z+")";$("bZoom").classList.toggle("hidden",z<=1.01)}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -326,9 +326,8 @@ function bwTip(t){$("bwTip").textContent=t}
 function bwRolls(i){const T=G.trace;return KANIM&&KA.ph===0&&T&&T.s===i?G.rolls[i].slice(0,-1):G.rolls[i]}
 function bwBoard(){const T=G.trace,ks=KANIM&&T,cs=ks?T.s:G.turn,cf=ks?T.fi:G.fi,dn=G.over&&!ks;let h='<table class="sb"><tr><th></th>';for(let f=1;f<=10;f++)h+="<th>"+f+"</th>";h+="<th>總分</th></tr>";
  for(let i=0;i<NSEAT;i++){const r=bwRolls(i),o=calc(r);h+='<tr class="'+(i===cs&&!dn?"cur":"")+'"><td class="nm">'+esc(pName(i+1).replace("（AI代打）","").replace("AI（托管）","托管"))+"</td>";o.forEach((x,f)=>{h+='<td class="'+(i===cs&&f===cf&&!dn?"fc":"")+'"><div class="mk">'+mk(x,f).map(m=>"<span>"+m+"</span>").join("")+'</div><div class="cs">'+(x.c??"")+"</div></td>"});h+='<td class="tt">'+totR(r)+"</td></tr>"}$("sbw").innerHTML=h+"</table>";
- const up=ks?(KA.ph?T.up1:T.up0):G.up;let g="";RACK.forEach((q,i)=>{const row=i<1?0:i<3?1:i<6?2:3,x=43+q[0]/S*20,y=72-row*20,u=up[i];g+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="'+(u?"#fff":"#3a2a6a")+'" stroke="'+(u?"#ff3db8":"#6a5acd")+'" stroke-width="2"/><text x="'+x+'" y="'+(y+3.5)+'" font-size="9" font-weight="800" text-anchor="middle" fill="'+(u?"#222":"#8a7ad0")+'">'+(i+1)+"</text>"});$("pd").innerHTML=g;
- $("bwInf").innerHTML=dn?"<b>比賽結束</b>":"<b>"+esc(pName(cs+1))+"</b><br>第 <b>"+(cf+1)+"</b> 格 第 <b>"+((ks?T.bi:G.bi)+1)+"</b> 球"+(T?"<br>上一球 "+(T.sh.sp*3.6).toFixed(1)+" km/h":"");
- $("bwEv").textContent=ks&&KA.ph?T.t:""}
+ $("bwInf").innerHTML=dn?"<b>比賽結束</b>":"<b>"+esc(pName(cs+1).replace("（AI代打）",""))+"</b>第 <b>"+(cf+1)+"</b> 格<br>第 <b>"+((ks?T.bi:G.bi)+1)+"</b> 球";$("bwSpd").innerHTML=T?"上一球<b>"+(T.sh.sp*3.6).toFixed(1)+"</b>km/h":"";$("bwSpd").classList.toggle("hidden",!T);
+ $("bwEv").textContent=ks&&KA.ph?T.t.replace(/^(STRIKE 全倒！|SPARE 補中！|倒 \d+ 瓶)\s*/,""):""}
 function bwUi(){$("sx").value=P.sx;$("an").value=P.an;$("sp").value=P.sp;$("bw").value=P.w;$("wl").textContent="球重 "+P.w+" 磅";$("sl").textContent="站位 "+Math.round((LW/2-P.sx)/(LW/39))+" 板";$("al").textContent="角度 "+(+P.an).toFixed(1)+"°";$("pl").textContent="球速 "+(P.sp*3.6).toFixed(1);
  document.querySelectorAll("#stys [data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===P.st));[...$("cols").children].forEach((b,i)=>b.classList.toggle("on",i===P.c));$("hR").classList.toggle("on",P.hand===1);$("hL").classList.toggle("on",P.hand===-1)}
 function bwDef(){const d=STY[P.st];P.sx=d.sx*P.hand;P.an=d.an*P.hand;bwUi()}
@@ -336,6 +335,21 @@ function bwCan(){return canActNow()&&!KANIM&&BWSENT!==G.moveNo}
 function updPlayBtn(){const c=bwCan(),b=$("bThrow");b.disabled=!c;b.classList.toggle("hidden",mySeat()<0);b.textContent=KANIM||c||G.over||autoOn()?"投球":"等 "+pName(G.turn+1).slice(0,6);$("bwCtl").classList.toggle("off",mySeat()<0);
  const k=G.moveNo+"|"+G.turn;if(BWK!==k&&!KANIM){BWK=k;if(canActNow()){if(!HINT.on)bwTip("");bwDef()}else if(!autoOn())bwTip("")}bwBoard()}
 /* 繪圖 */
+/* 球瓶區後牆與上方即時看板：投球中球瓶一倒，燈號與數字立刻更新 */
+function bwPit(){const a=pr(-.76,L+2.4,0),b=pr(.76,L+2.4,0),t=pr(.76,L+2.4,.75),g=ctx.createLinearGradient(0,t[1],0,a[1]);g.addColorStop(0,"#1c1036");g.addColorStop(1,"#040208");ctx.fillStyle=g;ctx.fillRect(a[0],t[1],b[0]-a[0],a[1]-t[1]);bwScreen()}
+function bwScreen(){const T=G.trace,live=T&&(KANIM||KA.mv!==T.mv),w=live&&KANIM&&KA.mv===T.mv?KA.w:null,res=!!w&&KA.ph===1,up=live?(res?T.up1:w?w.pins.map(p=>p.st===0?1:0):T.up0):G.up,left=cntUp(up),dn=live?cntUp(T.up0)-left:0;
+ const[,by,k]=pr(0,L,.58);let sw=Math.max(Math.min(168,W*.42),Math.min(1.5*k,W*.62,270)),sh=sw*.45;if(by-sh<5){sh=Math.max(34,by-5);sw=sh/.45}const x=cx-sw/2,y=by-sh,u=sh/74;if(res)$("bwEv").style.top=Math.max(2,y-Math.max(27,Math.min(42,W*.06*1.6)))+"px";ctx.save();
+ ctx.strokeStyle="#5b4a8c";ctx.lineWidth=Math.max(1.5,2.5*u);ctx.beginPath();[-.32,.32].forEach(q=>{ctx.moveTo(cx+q*sw,0);ctx.lineTo(cx+q*sw,y+2)});ctx.stroke();
+ let g=ctx.createLinearGradient(0,y,0,y+sh);g.addColorStop(0,"#54468a");g.addColorStop(.5,"#2a2150");g.addColorStop(1,"#171030");rr(x,y,sw,sh,7*u);ctx.fillStyle=g;ctx.fill();
+ const m=3.5*u;g=ctx.createLinearGradient(x,y,x+sw,y+sh);g.addColorStop(0,"#0b1a3a");g.addColorStop(1,"#1a0a36");rr(x+m,y+m,sw-2*m,sh-2*m,4.5*u);ctx.fillStyle=g;ctx.fill();
+ const win=res&&left===0;ctx.strokeStyle=win?"#ffc83d":"#22e6ff66";ctx.lineWidth=win?2:1;ctx.stroke();
+ /* 左：球瓶燈號 */const gx=16.2*u,gy=14.6*u,R=6.7*u,px0=x+m+33.5*u,py0=y+sh-m-9.2*u;ctx.textAlign="center";ctx.textBaseline="middle";
+ RACK.forEach((q,i)=>{const row=i<1?0:i<3?1:i<6?2:3,X=px0+q[0]/S*gx,Y=py0-row*gy,on=up[i],hit_=live&&!on&&T.up0[i];ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.fillStyle=on?"#fff":hit_?"#ff3db855":"#ffffff12";ctx.fill();ctx.strokeStyle=on?"#ff3db8":hit_?"#ff3db8":"#6a5acd88";ctx.lineWidth=Math.max(.8,1.3*u);ctx.stroke();if(R>=5.2){ctx.fillStyle=on?"#1b1040":"#b9aee6";ctx.font="800 "+(R*1.25)+"px system-ui";ctx.fillText(i+1,X,Y+R*.07)}});
+ /* 右：狀態 */const rx=x+m+67*u,rw=x+sw-m-3*u-rx,rc=rx+rw/2,tx=(t,yy,f,c)=>{ctx.font=f;ctx.fillStyle=c;ctx.fillText(t,rc,yy,rw)};ctx.fillStyle="#22e6ff33";ctx.fillRect(rx-2*u,y+m+7*u,1,sh-2*m-14*u);
+ if(win){const all=cntUp(T.up0)===10;tx(all?"全倒":"補中",y+sh*.42,"900 "+27*u+"px system-ui","#ffd84d");tx(all?"STRIKE":"SPARE",y+sh*.75,"900 "+14*u+"px system-ui","#ff8fd6")}
+ else{const num=live?dn:left,lst=[];up.forEach((v,i)=>v&&lst.push(i+1));tx(live?"擊倒":left===10?"球瓶":"剩餘",y+sh*.21,"800 "+12*u+"px system-ui","#8fe9ff");ctx.font="900 "+31*u+"px system-ui";tx(String(num),y+sh*.51,"900 "+31*u+"px system-ui",live?"#ffd84d":"#fff");
+  tx(left&&left<=4&&(!live||res)?lst.join("・")+" 號":live?"剩 "+left+" 瓶":"支",y+sh*.82,"800 "+12*u+"px system-ui","#ff9fdc")}
+ ctx.restore()}
 let W=0,Hh=0,F=0,hy=0,cx=0;const HC=1.6;
 function pr(x,y,h){const z=Math.max(.25,y-CAM),k=F/z;return[cx+x*k,hy+(HC-(h||0))*k,k]}
 function quad(xa,xb,ya,yb,fill){ya=Math.max(ya,CAM+.3);if(yb<=ya)return;const a=pr(xa,ya),b=pr(xb,ya),c=pr(xb,yb),d=pr(xa,yb);ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.fill()}
@@ -356,16 +370,17 @@ function draw(){W=cv.width/px;Hh=cv.height/px;F=Math.min(W,Hh*1.45,620)*1.4;hy=H
  for(let b=5;b<=35;b+=5){const xb=(b-20)*LW/39,yt=4.57-.061*Math.abs(b-20);if(yt-.3<CAM+.3)continue;const a=pr(xb,yt),c=pr(xb-.025,yt-.3),d=pr(xb+.025,yt-.3);ctx.fillStyle="#6b3e12";ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.fill()}
  quad(-.2,.2,1.5,16,"#ffffff14");quad(-1.1,1.1,-.03,.03,"#111");
  [.76,-.76].forEach(x=>{wall(x,-5,L+2.4,.55,"#3b1d6e");const a=pr(x,Math.max(-5,CAM+.3),.5),b=pr(x,L+2.4,.5);ctx.strokeStyle="#ff3db8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()});
- const c1=pr(-.76,L+2.4,0),c2=pr(.76,L+2.4,0),c3=pr(.76,L+2.4,1.1),c4=pr(-.76,L+2.4,1.1);ctx.fillStyle="#0a0615";ctx.beginPath();ctx.moveTo(c1[0],c1[1]);ctx.lineTo(c2[0],c2[1]);ctx.lineTo(c3[0],c3[1]);ctx.lineTo(c4[0],c4[1]);ctx.fill();ctx.strokeStyle="#22e6ff";ctx.lineWidth=1.5;ctx.stroke();
+ bwPit();
  const T=G.trace;if(KANIM||T&&KA.mv!==T.mv&&!document.hidden){const w=KA.w&&KANIM&&KA.mv===T.mv?KA.w:bwWorld(T.sh,T.up0);const l=w.pins.map(p=>({y:p.y,p}));l.push({y:w.ball.y});l.sort((a,b)=>b.y-a.y).forEach(o=>o.p?drawPin(o.p):drawBall(w.ball,T.sh.c))}
  else{const my=canActNow();if(my)aimLine();for(let i=9;i>=0;i--)if(G.up[i])drawPin({x:RACK[i][0],y:RACK[i][1],st:0,th:0,dir:1});if(!G.over)drawBall({x:my?P.sx:0,y:-.8},my?P.c:aiGear(G.turn).c)}
  bwAnimMaybe()}
+/* 最近鏡頭：1 號瓶底部一定留在畫面內 */function camNear(){return Math.min(15.3,L-F*HC/(Hh*.56))}
 function bwFinish(){if(!KANIM)return;KANIM=false;cancelAnimationFrame(KA.raf);CAM=-2.4;KA.w=null;updPlayBtn();hintMaybe();draw()}
 function bwAnimMaybe(){const T=G.trace;if(!T||KA.mv===T.mv)return;KA.mv=T.mv;KA.w=bwWorld(T.sh,T.up0);KA.ph=0;KA.t=0;KA.acc=0;KA.last=performance.now();KANIM=true;CAM=-2.4;updPlayBtn();cancelAnimationFrame(KA.raf);
  const loop=()=>{if(!KANIM)return;const now=performance.now(),dt=Math.min(.06,(now-KA.last)/1e3);KA.last=now;const w=KA.w;
-  if(KA.ph===0){KA.acc+=dt;while(KA.acc>=BDT&&!bwDone(w)){KA.acc-=BDT;bwStep(w)}CAM+=(Math.max(-2.4,Math.min(15.3,w.ball.y-3))-CAM)*Math.min(1,dt*4);
+  if(KA.ph===0){KA.acc+=dt;while(KA.acc>=BDT&&!bwDone(w)){KA.acc-=BDT;bwStep(w)}CAM+=(Math.max(-2.4,Math.min(camNear(),w.ball.y-3))-CAM)*Math.min(1,dt*4);
    if(bwDone(w)){KA.ph=1;KA.t=0;w.pins.forEach((p,i)=>{if(T.up1[i]){p.st=0;p.th=0;p.x=RACK[i][0];p.y=RACK[i][1]}else if(p.st===0){p.st=2;p.th=1.45}});bwBoard()}}
-  else{KA.t+=dt;CAM+=(15.3-CAM)*Math.min(1,dt*3);w.pins.forEach(p=>{if(p.st===2&&KA.t>.7)p.fade=Math.max(0,1-(KA.t-.7)*2.5)});if(KA.t>1.7){bwFinish();return}}
+  else{KA.t+=dt;CAM+=(camNear()-CAM)*Math.min(1,dt*3);w.pins.forEach(p=>{if(p.st===2&&KA.t>.7)p.fade=Math.max(0,1-(KA.t-.7)*2.5)});if(KA.t>1.7){bwFinish();return}}
   draw();KA.raf=requestAnimationFrame(loop)};KA.raf=requestAnimationFrame(loop)}
 /* 背景分頁不跑動畫：直接結算，避免卡住連線對局 */
 setInterval(()=>{if(KANIM&&performance.now()-KA.last>1500)bwFinish()},700);
