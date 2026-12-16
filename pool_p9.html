@@ -40,23 +40,24 @@ function hfxNum(k,x,y,cell){const fs=Math.max(11,Math.min(20,(cell||40)*.42));ct
 
 <link rel="stylesheet" href="pool.css">
 <style>.logo::before{content:"9"}</style>
+<style>#lobby .logo{width:52px;height:52px;margin-right:0;border:0;border-radius:0;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Ccircle cx=%2224%22 cy=%2224%22 r=%2222%22 fill=%22%23f8fafc%22/%3E%3Cpath d=%22M6.1 11.2A22 22 0 0 0 6.1 36.8L41.9 36.8A22 22 0 0 0 41.9 11.2Z%22 fill=%22%23facc15%22/%3E%3Ccircle cx=%2224%22 cy=%2224%22 r=%2210.1%22 fill=%22%23fff%22/%3E%3Ctext x=%2224%22 y=%2229.5%22 font-family=%22system-ui,Arial,sans-serif%22 font-weight=%22900%22 font-size=%2215.4%22 text-anchor=%22middle%22 fill=%22%23111%22%3E9%3C/text%3E%3Cellipse cx=%2216.3%22 cy=%2213.0%22 rx=%226.2%22 ry=%223.5%22 fill=%22%23fff%22 opacity=%22.75%22 transform=%22rotate(-30 16.3 13.0)%22/%3E%3C/svg%3E") center/contain no-repeat}#lobby .logo::before,#lobby .logo::after{content:none;display:none}</style>
 </head>
 <body>
 
 <div id="lobby">
  <div class="card">
-  <div class="brand"><div class="logo"></div><div><h1>8號球</h1><small>連線對戰 · 單機對 AI · 可觀戰</small></div></div>
+  <div class="brand"><div class="logo"></div><div><h1>9號球</h1><small>連線對戰 · 單機對 AI · 可觀戰</small></div></div>
   <div class="field"><label>玩家名稱</label><input id="inName" maxlength="12" placeholder="輸入名字"></div>
   <div class="field"><label>房名（同房名即同桌）</label><input id="inRoom" maxlength="20" placeholder="例如：對我生財"></div>
   <div class="field"><label>AI 準確度</label><div class="seg" id="segLv"><button data-v="1">尚可</button><button data-v="2">準確</button><button data-v="3">精準</button></div></div>
   <div class="row2"><button class="big b-net" id="btnNet">連線對戰</button><button class="big b-ai" id="btnAi">單機對 AI</button></div>
   <div id="lobbyStatus"></div>
-  <div class="ver" id="ver">v1.0.53　民國115年12月12日23:59改版</div>
+  <div class="ver" id="ver">v1.0.53　民國115年12月16日18:15改版</div>
  </div>
 </div>
 
 <div id="game" class="hidden">
- <div class="top"><span class="net"><span class="gline" id="gline"><span class="gtag" id="gtag">8號球</span></span><span class="lwrap"><span id="clock"></span><span id="lk" class="link n">單機</span></span><span id="netText"></span></span><button id="bZoom" class="hidden">還原 1×</button><span class="tright"><span class="trow" id="trow1"><button id="bLv" title="AI 棋力（點按切換）">AI 快速</button><span class="fwrap"><button id="bFull" title="全螢幕">⛶ 全螢幕</button></span></span><span class="trow" id="trow2"></span></span></div>
+ <div class="top"><span class="net"><span class="gline" id="gline"><span class="gtag" id="gtag">9號球</span></span><span class="lwrap"><span id="clock"></span><span id="lk" class="link n">單機</span></span><span id="netText"></span></span><button id="bZoom" class="hidden">還原 1×</button><span class="tright"><span class="trow" id="trow1"><button id="bLv" title="AI 棋力（點按切換）">AI 快速</button><span class="fwrap"><button id="bFull" title="全螢幕">⛶ 全螢幕</button></span></span><span class="trow" id="trow2"></span></span></div>
  <div class="players">
   <div class="pl" id="plB"><span class="st b"></span><span class="nm" id="nmB">白</span><span class="cap" id="capB"></span></div>
   <div class="pl" id="plW"><span class="st w"></span><span class="nm" id="nmW">黑</span><span class="cap" id="capW"></span></div>
@@ -82,7 +83,7 @@ function hfxNum(k,x,y,cell){const fs=Math.max(11,Math.min(20,(cell||40)*.42));ct
 <div id="hint"></div>
 
 <script>window.BOOT={pmode:"9"}</script>
-<script src="pool-engine.js"></script>
+<script src="pool-engine.js?v=11.12"></script>
 
 <script id="go-chat-voice-gesture-js">
 (function(){
@@ -245,5 +246,5 @@ var map={'⛶':'全螢幕','↻':'重新整理','✕':'關閉','⛶ 全螢幕':'
 pass();document.addEventListener('DOMContentLoaded',pass);setTimeout(pass,600);setTimeout(pass,2000);
 })();
 </script>
-</body>
+<style id="lobbyFit">@media (orientation:landscape) and (max-height:600px){#lobby{padding:6px 10px!important}#lobby .card{width:min(780px,96vw)!important;max-width:none!important;padding:12px 18px!important;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:center}#lobby .card>.brand{margin:0!important}#lobby .card #toMenu{margin:0!important;justify-self:start}#lobby .card>.field{margin:0!important}#lobby .card>.row2{margin:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus{margin:0!important;min-height:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus:empty{display:none}.tw16-lobby{padding-top:6px!important;padding-bottom:6px!important}#game .top{padding-top:3px!important;padding-bottom:3px!important;flex-wrap:nowrap!important;align-items:center!important}#game .top .net{flex:1 1 auto!important;max-width:none!important;width:auto!important;min-width:0!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}#game .top .tright{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important}#game .top .net>.gline{flex:0 0 auto!important}#game .top .trow{flex-wrap:nowrap!important}#game>.players{position:absolute!important;left:6px;right:6px;top:36px;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;justify-content:space-between!important;align-items:flex-start;pointer-events:none;z-index:3}#game>.players>.pl{flex:0 0 auto!important;width:clamp(96px,calc((100vw - 100vh + 84px)/2 - 20px),210px)!important;grid-template-columns:auto minmax(0,1fr)!important;padding:6px 8px!important}#game>.players .cap b{grid-column:1/-1;font-size:12.5px!important}#game>.players~#boardWrap #gLegend,#game>.players~#gLegend{display:none!important}#game .bar button{padding-top:5px!important;padding-bottom:5px!important;min-height:0!important}}#lobby .brand>div:last-child{min-width:0}#lobby #ver{white-space:nowrap;font-size:clamp(9px,2.9vw,12px)!important}@media (orientation:landscape) and (max-height:600px){#msg{top:50%!important}}</style><script>(()=>{const mz=()=>{const m=document.querySelector("#msg");if(!m)return;const go=()=>{if(!m.getClientRects().length)return;m.style.zoom="";const z=Math.min(1,(innerHeight-10)/m.offsetHeight);m.style.zoom=z<.995?Math.max(.45,z).toFixed(3):""};new MutationObserver(go).observe(m,{childList:true,attributes:true,attributeFilter:["class"]});addEventListener("resize",go)};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",mz):mz()})();(()=>{const Q="#lobby .card,.tw16-lobby-card,#setup>div";let k0="";const fit=()=>{const c=document.querySelector(Q);if(!c||!c.offsetParent&&getComputedStyle(c).position!=="fixed"&&!c.getClientRects().length)return;const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName)&&c.contains(a)&&innerWidth===+c.dataset.fw)return;const ow=c.style.zoom;c.style.zoom=1;const P=getComputedStyle(c.parentElement),pv=Math.max(14,parseFloat(P.paddingTop)+parseFloat(P.paddingBottom)+2),w=c.offsetWidth,h=c.offsetHeight,z=Math.max(.4,Math.min(1,(innerHeight-pv)/h,(innerWidth-8)/w));c.style.zoom=z<1?z.toFixed(3):"";c.dataset.fw=innerWidth};const go=()=>{try{fit()}catch(e){}};addEventListener("resize",()=>{go();setTimeout(go,250)});addEventListener("orientationchange",()=>setTimeout(go,350));const tick=()=>{const c=document.querySelector(Q);if(!c)return;const k=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom;if(k!==k0){go();k0=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",tick):tick();[60,300,900,1700,3000].forEach(t=>setTimeout(tick,t));setInterval(tick,1500)})()</script></body>
 </html>

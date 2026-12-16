@@ -8,15 +8,17 @@
 .mk{display:flex;justify-content:flex-end}.mk span{width:16px;height:15px;border-left:1px solid #6a5acd88;border-bottom:1px solid #6a5acd88;color:#7cff7c;font-weight:800;font-size:12px}.mk span:first-child{border-left:0}.cs{font-weight:800;font-size:13px;color:#fff;height:17px}.tt{font-size:15px;font-weight:900;color:#ffc83d}
 #mid{display:flex;gap:8px;align-items:center;margin-top:6px}#pd{flex:none}#inf{flex:1;font-size:12px;color:#bfe9ff}#inf b{color:#fff}
 #ev{font-size:22px;font-weight:900;text-align:center;min-height:30px;background:linear-gradient(90deg,#ff3db8,#ffc83d,#22e6ff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:fl .5s infinite alternate}@keyframes fl{to{filter:brightness(1.6)}}@media(prefers-reduced-motion:reduce){#ev{animation:none}}
-canvas{display:block;width:100%}#ui{padding:8px}.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+canvas{display:block;width:100%}#ui{padding:8px}#go{position:sticky;bottom:8px;z-index:3}.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
 button{font:inherit;font-weight:700;color:#fff;background:#2b1e57;border:2px solid #5b49b8;border-radius:10px;padding:8px 12px}button.on{background:#ff3db8;border-color:#fff}button:focus-visible{outline:3px solid #22e6ff}
 #go{width:100%;font-size:20px;padding:12px;background:linear-gradient(#ff3db8,#b0127f);border-color:#ffc83d}
 .dot{width:30px;height:30px;border-radius:50%;padding:0;border:3px solid #444}.dot.on{border-color:#fff;box-shadow:0 0 8px #fff}
 label{display:flex;flex:1 1 100%;gap:8px;align-items:center}label input{flex:1}label span{min-width:96px}
 .st{width:100%;border-collapse:collapse;font-size:12px}.st th,.st td{border:1px solid #4b3d99;padding:3px;text-align:center}.st th{background:#2b1e57}
 #lg{font-size:12px;color:#b8b0e0;max-height:120px;overflow:auto;margin-top:6px}
-#setup{position:fixed;inset:0;background:#0d0820ee;display:flex;align-items:center;justify-content:center;z-index:9}#setup div{background:#1b1240;border:3px solid #ff3db8;border-radius:14px;padding:16px;width:min(92vw,380px)}
+#setup{position:fixed;inset:0;background:#0d0820ee;display:flex;align-items:center;justify-content:center;z-index:9}#setup>div{background:#1b1240;border:3px solid #ff3db8;border-radius:14px;padding:16px;width:min(92vw,380px)}
 #setup input{background:#0006;border:1px solid #6a5acd;color:#fff;padding:6px;border-radius:6px;width:100%;margin:3px 0}h2{margin:0 0 8px;color:#ffc83d}
+#setup .row{margin:10px 0}@media(max-width:560px){.sb{min-width:0!important;width:100%!important;table-layout:fixed!important}.sb th:first-child,.sb .nm{width:42px!important;min-width:0!important;font-size:11px;overflow:hidden}.sb th:last-child,.sb .tt{width:34px}.mk span{width:50%;flex:1;font-size:10px;min-width:0}.cs{font-size:11px}.tt{font-size:13px}}
+@media (orientation:landscape) and (max-height:600px){.sb{min-width:0!important;width:100%!important;table-layout:fixed!important}.sb th:first-child,.sb .nm{width:42px!important;min-width:0!important;font-size:11px;overflow:hidden}.sb th:last-child,.sb .tt{width:34px}.mk span{width:50%!important;flex:1;font-size:9px;min-width:0}.cs,.tt{font-size:11px}#scr{margin:4px;padding:5px}#go{padding:6px;font-size:17px}#ui{padding:4px 8px}body{display:grid;grid-template-columns:44vw 1fr;align-items:start}#cv{position:sticky;top:0;grid-column:1;grid-row:1/span 2;margin:0!important}#scr{grid-column:2;grid-row:1;min-width:0}#ui{grid-column:2;grid-row:2;min-width:0}#ev{min-height:0!important}}
 </style>
 <style id="v2-polish">
 /* v2 polish layer (additive, Muse) */
@@ -38,6 +40,7 @@ label{display:flex;flex:1 1 100%;gap:8px;align-items:center}label input{flex:1}l
 .v2star:focus-visible{outline:3px solid #f2c46d;outline-offset:1px}
 .v2empty{max-width:640px;margin:24px auto;text-align:center;color:#c9b28f;font-size:15px;display:none}
 .v2hide{display:none!important}
+#setup .row{margin:10px 0}@media(max-width:560px){.sb{min-width:0!important;width:100%!important;table-layout:fixed!important}.sb th:first-child,.sb .nm{width:42px!important;min-width:0!important;font-size:11px;overflow:hidden}.sb th:last-child,.sb .tt{width:34px}.mk span{width:50%;flex:1;font-size:10px;min-width:0}.cs{font-size:11px}.tt{font-size:13px}}
 </style>
 
 <style id="v3-neon">
@@ -86,10 +89,11 @@ body{background:var(--neon-bg)}
 #go{box-shadow:0 0 18px #ff3db866!important}
 button.on{box-shadow:0 0 12px #ff3db877!important}
 @media (prefers-reduced-motion:reduce){.hd h1{animation:none}.it{transition:none}}
+#setup .row{margin:10px 0}@media(max-width:560px){.sb{min-width:0!important;width:100%!important;table-layout:fixed!important}.sb th:first-child,.sb .nm{width:42px!important;min-width:0!important;font-size:11px;overflow:hidden}.sb th:last-child,.sb .tt{width:34px}.mk span{width:50%;flex:1;font-size:10px;min-width:0}.cs{font-size:11px}.tt{font-size:13px}}
 </style>
 </head><body>
 <div id="scr"><div id="hd"><span>★ 國際標準保齡球　球道 05 ★</span><span id="clk"></span></div><div class="sw" id="sbw"></div>
-<div id="mid"><svg id="pd" width="86" height="78" viewBox="0 0 86 78"></svg><div id="inf"></div></div><div id="ev"></div></div>
+<div id="mid"><svg id="pd" width="86" height="84" viewBox="0 0 86 84"></svg><div id="inf"></div></div><div id="ev"></div></div>
 <canvas id="cv"></canvas>
 <div id="ui"><div class="row" id="stys"></div>
 <label><span id="wl"></span><input type="range" id="w" min="6" max="16" step="1" value="12"></label>
@@ -106,7 +110,7 @@ const COL=[["紅","#d62828"],["藍","#1d4ed8"],["綠","#15803d"],["紫","#7e22ce
 const STY={str:{n:"直球",y0:99,A:0,sx:.07,an:0},hook:{n:"曲球",y0:8.5,A:.55,sx:0,an:-1.6},ufo:{n:"飛碟球",y0:12.5,A:1.25,sx:-.1,an:-1}};
 const P={st:"hook",w:12,c:1,hand:1,sx:0,an:0,sp:7.5};let ps=[],pi=0,fi=0,bi=0,np=1,S_="setup",pins=[],ball=null,T=0,cam=-2.4,ev="",lastSp=0,lastTxt="",standB=10,rs=0;
 const cv=$("cv"),ctx=cv.getContext("2d");let W=0,Hh=0,F=0,hy=0,cx=0;const HC=1.6;
-function rs_(){const d=devicePixelRatio||1;W=Math.min(innerWidth,560);cv.style.width=W+"px";cv.style.margin="0 auto";cv.width=W*d;cv.height=W*1.1*d;Hh=W*1.1;ctx.setTransform(d,0,0,d,0,0);F=W*1.4;hy=Hh*.3;cx=W/2}
+function rs_(){const d=devicePixelRatio||1,ls_=innerWidth>innerHeight&&innerHeight<=600;W=ls_?Math.round(innerWidth*.44):Math.min(innerWidth,560);cv.style.width=W+"px";cv.style.margin="0 auto";cv.width=W*d;Hh=ls_?innerHeight:Math.max(W*.7,Math.min(W*1.1,innerHeight-($("ui").offsetHeight?520:500)));cv.height=Hh*d;ctx.setTransform(d,0,0,d,0,0);F=W*1.4;hy=Hh*.3;cx=W/2}
 addEventListener("resize",rs_);rs_();
 /* ---- 規則與計分 ---- */
 function calc(p){const r=p.rolls,o=[];let i=0,cum=0;for(let f=0;f<10;f++){const X={b:[],s:null,c:null};
@@ -122,7 +126,7 @@ function board(){let h='<table class="sb"><tr><th></th>';for(let f=1;f<=10;f++)h
  ps.forEach((p,i)=>{const o=calc(p);h+='<tr class="'+(i===pi&&S_!=="end"?"cur":"")+'"><td class="nm">'+p.n+"</td>";
   o.forEach((x,f)=>{h+='<td class="'+(i===pi&&f===fi&&S_!=="end"?"fc":"")+'"><div class="mk">'+mk(x,f).map(m=>"<span>"+m+"</span>").join("")+'</div><div class="cs">'+(x.c??"")+"</div></td>"});h+='<td class="tt">'+tot(p)+"</td></tr>"});$("sbw").innerHTML=h+"</table>"}
 function pdiag(){let h="",k=0;[[0],[-.5,.5],[-1,0,1],[-1.5,-.5,.5,1.5]].forEach((r,ri)=>r.forEach(c=>{const i=k++,up=pins[i]&&pins[i].st===0,x=43+c*20,y=12+ri*20;h+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="'+(up?"#fff":"#3a2a6a")+'" stroke="'+(up?"#ff3db8":"#6a5acd")+'" stroke-width="2"/><text x="'+x+'" y="'+(y+3.5)+'" font-size="9" font-weight="800" text-anchor="middle" fill="'+(up?"#222":"#8a7ad0")+'">'+(i+1)+"</text>"}));$("pd").innerHTML=h}
-function info(){const p=ps[pi]||{n:""};$("inf").innerHTML=S_==="end"?"<b>比賽結束</b>":"<b>"+p.n+"</b>　第 <b>"+(fi+1)+"</b> 格 第 <b>"+(bi+1)+"</b> 球<br>"+STY[P.st].n+"・"+P.w+" 磅・"+COL[P.c][0]+"色<br>上一球球速 <b>"+(lastSp?(lastSp*3.6).toFixed(1)+" km/h":"--")+"</b>　"+lastTxt;$("ev").textContent=ev}
+function info(){const p=ps[pi]||{n:""};$("inf").innerHTML=S_==="end"?"<b>比賽結束</b><br>"+lastTxt:"<b>"+p.n+"</b>　第 <b>"+(fi+1)+"</b> 格 第 <b>"+(bi+1)+"</b> 球<br>"+STY[P.st].n+"・"+P.w+" 磅・"+COL[P.c][0]+"色<br>上一球球速 <b>"+(lastSp?(lastSp*3.6).toFixed(1)+" km/h":"--")+"</b>　"+lastTxt;$("ev").textContent=ev}
 function stats(){let h="<tr><th>玩家</th><th>總分</th><th>全倒</th><th>補中</th><th>失誤</th><th>溝球</th><th>平均/格</th><th>最高格</th></tr>";
  ps.forEach(p=>{const o=calc(p);let X=0,sp=0,op=0,mx=0,n=0;o.forEach((x,f)=>{const m=mk(x,f);m.forEach(v=>{if(v==="X")X++;if(v==="/")sp++});if(x.s!==null){n++;mx=Math.max(mx,x.s);if(f<9&&x.b.length===2&&x.b[0]+x.b[1]<10)op++;if(f===9&&x.b.length===2&&x.b[0]+x.b[1]<10)op++}});
   h+="<tr><td>"+p.n+"</td><td>"+tot(p)+"</td><td>"+X+"</td><td>"+sp+"</td><td>"+op+"</td><td>"+p.g+"</td><td>"+(n?(tot(p)/n).toFixed(1):"--")+"</td><td>"+mx+"</td></tr>"});$("stat").innerHTML=h;
@@ -152,7 +156,7 @@ function finish(){pins.forEach(p=>{if(p.st===1)p.st=2});const before=standB,afte
 function advance(){const p=ps[pi],r=p.rolls,last=r[r.length-1];let nxt=false,rk=false;
  if(fi<9){if(last===10||bi===1){nxt=true;rk=true}else bi=1}
  else{const k=bi;if(k===0){if(last===10)rk=true;bi=1}else if(k===1){if(r[r.length-2]===10){if(last===10)rk=true;bi=2}else if(r[r.length-2]+last===10){rk=true;bi=2}else nxt=true}else nxt=true}
- if(nxt){bi=0;rk=true;pi++;if(pi>=ps.length){pi=0;fi++}if(fi>9){S_="end";ev="比賽結束！";const w=ps.slice().sort((a,b)=>tot(b)-tot(a))[0];lastTxt="冠軍："+w.n+" "+tot(w)+" 分";ball=null;refresh();return}}
+ if(nxt){bi=0;rk=true;pi++;if(pi>=ps.length){pi=0;fi++}if(fi>9){S_="end";ev="比賽結束！";const mx=Math.max(...ps.map(tot)),w=ps.filter(x=>tot(x)===mx);lastTxt=ps.length>1?(w.length>1?"並列冠軍：":"冠軍：")+w.map(x=>x.n).join("、")+" "+mx+" 分":"總分 "+mx+" 分";ball=null;$("go").textContent="再來一局";refresh();return}}
  if(rk){rack();standB=10}else{pins=pins.filter(q=>q.st!==3||true);pins.forEach(q=>{if(q.st>=2)q.st=3});standB=pins.filter(q=>q.st===0).length}
  pins.forEach(q=>q.al=rk?0:1);ball=null;S_="aim";ev="";defaults(false);refresh()}
 /* ---- 繪圖 ---- */
@@ -198,7 +202,7 @@ $("stys").onclick=e=>{if(e.target.dataset.s&&S_==="aim"){P.st=e.target.dataset.s
 $("cols").innerHTML=COL.map((c,i)=>'<button class="dot" style="background:'+c[1]+'" aria-label="'+c[0]+'色"></button>').join("");
 $("cols").onclick=e=>{const i=[...$("cols").children].indexOf(e.target);if(i>=0){P.c=i;ui();info()}};
 ["sx","an","sp","w"].forEach(k=>$(k).oninput=()=>{P[k]=+$(k).value;ui();info()});
-$("go").onclick=()=>{if(S_!=="aim")return;const sty=STY[P.st],ang=(P.an+(Math.random()-.5)*.08)*Math.PI/180,sp=P.sp*(1+(Math.random()-.5)*.02);standB=pins.filter(p=>p.st===0).length;
+$("go").onclick=()=>{if(S_==="end"){$("go").textContent="投球";$("setup").style.display="";S_="setup";return}if(S_!=="aim")return;const sty=STY[P.st],ang=(P.an+(Math.random()-.5)*.08)*Math.PI/180,sp=P.sp*(1+(Math.random()-.5)*.02);standB=pins.filter(p=>p.st===0).length;
  ball={x:P.sx,y:-.8,vy:sp,vx:sp*Math.tan(ang),rot:0,gut:0,out:0,sp:sp,m:P.w*.4536};pins.forEach(p=>{p.al=1;p.fade=1});S_="roll";T=0;ev="";info()};
 let hand=1;$("hR").onclick=()=>{P.hand=1;ui()};$("hL").onclick=()=>{P.hand=-1;ui()};
 function nmIn(){$("nms").innerHTML=Array.from({length:np},(_,i)=>'<input value="玩家'+(i+1)+'" maxlength="6" aria-label="玩家'+(i+1)+'名稱">').join("")}
@@ -235,4 +239,6 @@ document.addEventListener('keydown',function(ev){try{
 }catch(e){}});
 }catch(e){}})();
 </script>
+<script>(()=>{const home=()=>{location.replace(location.pathname+location.search)};window.addEventListener("popstate",()=>{if(!location.hash)home()});const add=()=>{const c=document.querySelector("#setup>div");if(!c||document.getElementById("toMenu"))return;const b=document.createElement("button");b.id="toMenu";b.textContent="← 回遊戲選單";b.style.cssText="align-self:flex-start;margin:-4px 0 10px;padding:6px 12px;border-radius:10px;border:1px solid #5b4027;background:#2a1c10;color:#f2c46d;font:800 14px system-ui;cursor:pointer";b.onclick=home;c.insertBefore(b,c.firstChild)};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",add):add();setInterval(add,1500)})()</script>
+<style id="lobbyFit">@media (orientation:landscape) and (max-height:600px){#lobby{padding:6px 10px!important}#lobby .card{width:min(780px,96vw)!important;max-width:none!important;padding:12px 18px!important;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:center}#lobby .card>.brand{margin:0!important}#lobby .card #toMenu{margin:0!important;justify-self:start}#lobby .card>.field{margin:0!important}#lobby .card>.row2{margin:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus{margin:0!important;min-height:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus:empty{display:none}.tw16-lobby{padding-top:6px!important;padding-bottom:6px!important}#game .top{padding-top:3px!important;padding-bottom:3px!important;flex-wrap:nowrap!important;align-items:center!important}#game .top .net{flex:1 1 auto!important;max-width:none!important;width:auto!important;min-width:0!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}#game .top .tright{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important}#game .top .net>.gline{flex:0 0 auto!important}#game .top .trow{flex-wrap:nowrap!important}#game>.players{position:absolute!important;left:6px;right:6px;top:36px;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;justify-content:space-between!important;align-items:flex-start;pointer-events:none;z-index:3}#game>.players>.pl{flex:0 0 auto!important;width:clamp(96px,calc((100vw - 100vh + 84px)/2 - 20px),210px)!important;grid-template-columns:auto minmax(0,1fr)!important;padding:6px 8px!important}#game>.players .cap b{grid-column:1/-1;font-size:12.5px!important}#game>.players~#boardWrap #gLegend,#game>.players~#gLegend{display:none!important}#game .bar button{padding-top:5px!important;padding-bottom:5px!important;min-height:0!important}}#lobby .brand>div:last-child{min-width:0}#lobby #ver{white-space:nowrap;font-size:clamp(9px,2.9vw,12px)!important}@media (orientation:landscape) and (max-height:600px){#msg{top:50%!important}}</style><script>(()=>{const mz=()=>{const m=document.querySelector("#msg");if(!m)return;const go=()=>{if(!m.getClientRects().length)return;m.style.zoom="";const z=Math.min(1,(innerHeight-10)/m.offsetHeight);m.style.zoom=z<.995?Math.max(.45,z).toFixed(3):""};new MutationObserver(go).observe(m,{childList:true,attributes:true,attributeFilter:["class"]});addEventListener("resize",go)};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",mz):mz()})();(()=>{const Q="#lobby .card,.tw16-lobby-card,#setup>div";let k0="";const fit=()=>{const c=document.querySelector(Q);if(!c||!c.offsetParent&&getComputedStyle(c).position!=="fixed"&&!c.getClientRects().length)return;const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName)&&c.contains(a)&&innerWidth===+c.dataset.fw)return;const ow=c.style.zoom;c.style.zoom=1;const P=getComputedStyle(c.parentElement),pv=Math.max(14,parseFloat(P.paddingTop)+parseFloat(P.paddingBottom)+2),w=c.offsetWidth,h=c.offsetHeight,z=Math.max(.4,Math.min(1,(innerHeight-pv)/h,(innerWidth-8)/w));c.style.zoom=z<1?z.toFixed(3):"";c.dataset.fw=innerWidth};const go=()=>{try{fit()}catch(e){}};addEventListener("resize",()=>{go();setTimeout(go,250)});addEventListener("orientationchange",()=>setTimeout(go,350));const tick=()=>{const c=document.querySelector(Q);if(!c)return;const k=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom;if(k!==k0){go();k0=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",tick):tick();[60,300,900,1700,3000].forEach(t=>setTimeout(tick,t));setInterval(tick,1500)})()</script>
 </body></html>
