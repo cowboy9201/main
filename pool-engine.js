@@ -702,7 +702,7 @@ async function netConnect(){hideReject();try{await CRY.ready}catch{}joinBlocked=
  $("btnNet").disabled=true;lobby("連線中…");
  const relay=await relayDetect();if(relay){NET.relay=relay;NET.tr.push(relayOpen(relay,KIT_PRE+"-"+room,onData))}
  lobby(relay?"已連上區網伺服器，正在取得 Ably 金鑰…":"正在取得 Ably 金鑰…");
- const hasAbly=await waitAbly();hasAbly||NET.diag.push("Ably 程式庫：載入失敗");const keys=hasAbly?await fetchKeys(room):[];for(let i=0;i<keys.length&&!NET.ably;i++){lobby("嘗試 Ably 金鑰 #"+(i+1)+"…");const a=await ablyOpen(keys[i],room,onData);if(a){NET.ably=a;NET.tr.push(a);NET.diag.push("Ably：使用第 "+(i+1)+" 組")}}keys.length&&!NET.ably&&NET.diag.push("Ably：所有金鑰都連不上")
+ const hasAbly=await waitAbly();hasAbly||NET.diag.push("Ably 程式庫：載入失敗");const keys=hasAbly?await fetchKeys(room):[];for(let i=0;i<keys.length&&!NET.ably;i++){lobby("嘗試 Ably 金鑰 #"+(i+1)+"…");const a=await ablyOpen(keys[i],KIT_PRE+"-"+room,onData);if(a){NET.ably=a;NET.tr.push(a);NET.diag.push("Ably：使用第 "+(i+1)+" 組")}}keys.length&&!NET.ably&&NET.diag.push("Ably：所有金鑰都連不上")
  $("btnNet").disabled=false;
  if(!NET.tr.length){NET.on=false;return lobby("無法連線。"+NET.diag.join("；"))}
  lobby("尋找房名「"+room+"」的房主…");
