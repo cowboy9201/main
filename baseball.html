@@ -202,7 +202,7 @@ window.SFX=(()=>{
   <div class="field"><label>AI 節奏</label><div class="seg" id="segLv"><button data-v="1">快速</button><button data-v="2">標準</button><button data-v="3">從容</button></div></div>
   <div class="row2"><button class="big b-net" id="btnNet">連線對戰</button><button class="big b-ai" id="btnAi">單機開始</button></div>
   <div id="lobbyStatus"></div>
-  <div class="ver" id="ver">v1.0.96　民國115年12月21日02:54改版</div>
+  <div class="ver" id="ver">v1.0.97　民國115年12月21日03:58改版</div>
  <details class="gst"><summary>手勢操作說明</summary><p>畫 × 暫停、畫 ✓ 托管；四指上滑開新局、下滑看 AI 提示、左滑回大廳。<br>在空白處連點 2 下打字、3 下語音、4 下開訊息板。</p></details>
  </div>
 </div>
@@ -921,7 +921,7 @@ function drawFig(x,y,o){const q=pr(x,y,0);if(!q)return;const s=C.F/q[2];if(s<.35
   if(o.mask){X.strokeStyle="#222";X.lineWidth=Math.max(.6,s*.06);X.strokeRect(hp[0]-r*.7,hp[1]-r*.4,r*1.4,r*1.2)}}
  X.restore()}
 /* ---------- 顯示用的狀態（動畫中顯示打擊前的局面） ---------- */
-function dispState(){const T=KANIM&&KA.T?KA.T:G.trace;if(KANIM&&T&&T.k==="r"&&!KA.done){const R=G.R.slice(),ls=G.ls.map(a=>a.slice()),H=G.H.slice();const ru=T.res.runs||0;if(ru){R[T.s]-=ru;ls[T.s][T.inn]=(ls[T.s][T.inn]||0)-ru}if(T.res.hit)H[T.s]--;let bases=T.bases0,outs=T.cnt[2];
+function dispState(){if(KANIM&&KA.kind==="chg")return{R:G.R,ls:G.ls,H:G.H,E:G.E,inn:G.inn,half:G.half,b:G.b,s:G.s,outs:G.outs,bases:G.bases,bat:G.bat[batSeat()],s0:batSeat()};/* 換場畫面：比分板直接顯示新半局的攻守 */const T=KANIM&&KA.T?KA.T:G.trace;if(KANIM&&T&&T.k==="r"&&!KA.done){const R=G.R.slice(),ls=G.ls.map(a=>a.slice()),H=G.H.slice();const ru=T.res.runs||0;if(ru){R[T.s]-=ru;ls[T.s][T.inn]=(ls[T.s][T.inn]||0)-ru}if(T.res.hit)H[T.s]--;let bases=T.bases0,outs=T.cnt[2];
   /* 跑壘動畫進行中：跑者真的踩到本壘才加分、站上壘包才亮壘、被觸殺／封殺那一刻才加出局數 */
   const P=T.play&&T.play.P;if(P&&KA.tc>=0){const tau=nowS()-KA.t0-KA.tc;if(tau>=0){bases=T.bases0.slice();let sc=0;const moved=new Set(P.run.map(r=>r.lu));for(let b=0;b<3;b++)if(moved.has(bases[b]))bases[b]=-1;
    P.run.forEach(r=>{const pg=kf(r.k,tau)[0],end=r.k[r.k.length-1][1],out=r.out&&tau>=r.out;if(out){if(r.out>0||tau>0)outs++;return}if(pg>=4-1e-3){sc++;return}const fb=Math.floor(pg+1e-3);if(fb>=1&&fb<=3&&(pg-fb<.06||Math.abs(pg-end)<1e-3))bases[fb-1]=r.lu});
@@ -1139,7 +1139,7 @@ function drawChg(t){const C0=KA.chg,road=s=>s!==G.hs;
  objs.sort((a,b)=>b.y-a.y).forEach(o=>o.f());
  /* 橫幅 */
  const tin=smooth((t-.15)/.45),tout=smooth((t-(CHG_T-.5))/.45),sl=(1-tin)*-W+tout*W;if(tin<=0)return;
- const bt=TM(C0.on),ft=TM(C0.off),cc=tm=>tm.c1.toLowerCase()==="#ffffff"?tm.c2:tm.c1,bw=Math.min(W*.92,520),bh=Math.min(Hh*.2,108),bx=(W-bw)/2+sl,by=Hh*.2;
+ const bt=TM(C0.off),ft=TM(C0.on)/* 下一個半局：剛才守備的隊伍改進攻 */,cc=tm=>tm.c1.toLowerCase()==="#ffffff"?tm.c2:tm.c1,bw=Math.min(W*.92,520),bh=Math.min(Hh*.2,108),bx=(W-bw)/2+sl,by=Hh*.2;
  ctx.save();ctx.globalAlpha=.94;ctx.fillStyle="rgba(10,16,30,.88)";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,bw,bh,10);else ctx.rect(bx,by,bw,bh);ctx.fill();
  ctx.fillStyle=cc(bt);ctx.fillRect(bx,by,bw*.025,bh);ctx.fillRect(bx+bw*.975,by,bw*.025,bh);
  ctx.globalAlpha=1;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ffd23f";ctx.font="900 "+(bh*.3)+"px system-ui,sans-serif";ctx.fillText("三出局　攻守交換",bx+bw/2,by+bh*.3);
