@@ -2262,7 +2262,7 @@ const X={
  sj(s){const v=aiIntent(s).v;return[v,v==="no"?"主牌還不夠多，先不亮":"這門主牌最多"]},bsf(s){const v=aiIntent(s).v;return[v,v==="no"?"主牌還不夠多，先不亮":"這門主牌最多"]},
  spd(s){return[aiIntent(s).v,"依手上大牌和黑桃估算能贏的墩數"]},
  ssz(s){return[aiIntent(s).v,"三道總分最高的排法"]},
- gin(s){const v=aiIntent(s).v;return[v,v==="stock"?"棄牌堆那張幫不上忙，摸牌庫":v==="disc"?"這張能湊成組合":"散牌夠少，可以敲牌"]},
+ gin(s){const i=aiIntent(s),v=i.v;if(i.a==="play")return{cards:i.cards,w:"先不敲，留牌等更小的散牌"};return[v,v==="stock"?"棄牌堆那張幫不上忙，摸牌庫":v==="disc"?"這張能湊成組合":"散牌夠少，可以敲牌"]},
  phz(s){const v=aiIntent(s).v;return[v,v==="hu"?"可以胡，直接胡":v==="pass"?"吃碰後手牌反而變差":"這樣組合最好"]},
  ssp(s){const v=aiIntent(s).v;return[v,v==="hu"?"可以胡，直接胡":v==="pass"?"吃碰後手牌反而變差":"這樣組合最好"]}
 };X.th=X.sh=X.poker;X.nn=X.sg=X.ebg=X.bank;
@@ -2271,14 +2271,14 @@ let C={k:"",r:null};
 function advise(){const s=me(),k=ask(),K=sig();if(C.k===K)return C.r;let r=null;
  try{r=seeded(K,()=>{
   if(k&&k.opts&&k.opts.length){const L=k.opts.filter(o=>!o.dis);if(!L.length)return null;let a=null;if(X[kit])try{a=X[kit](s,k.opts)}catch(e){}
-   let o=a&&L.find(q=>String(q.v)===String(a[0])),w=o?a[1]:"";if(!o){let i=null;try{i=aiIntent(s)}catch(e){}if(i&&i.a==="sp")o=L.find(q=>String(q.v)===String(i.v))}
+   if(a&&a.cards)return a;let o=a&&L.find(q=>String(q.v)===String(a[0])),w=o?a[1]:"";if(!o){let i=null;try{i=aiIntent(s)}catch(e){}if(i&&i.a==="sp")o=L.find(q=>String(q.v)===String(i.v))}
    if(!o&&L.length===1&&kit!=="xzb")o=L[0];if(!o&&kit==="xzb")return null;return o?{v:o.v,t:o.t,w}:null}
   let i=null;try{i=aiIntent(s)}catch(e){}
   if(i&&i.a==="play"&&i.cards&&i.cards.length)return{cards:i.cards};if(i&&i.a==="pass")return{pass:1};
   if(i&&i.a==="sp"&&kit==="gin"&&/^k/.test(i.v)){const q=knockOpts(s).find(o=>o.v===i.v);return q?{v:q.v,t:q.t,w:"散牌夠少，可以敲牌"}:null}
   return null})}catch(e){}
  C={k:K,r};return r}
-if(typeof hintList==="function"){const H0=hintList;hintList=function(s){const k=ask();if(k&&k.opts&&k.opts.length){const a=advise();return a&&a.v!=null?[a.v]:H0(s)}
+if(typeof hintList==="function"){const H0=hintList;hintList=function(s){const k=ask();if(k&&k.opts&&k.opts.length){const a=advise();return a&&a.cards?[a.cards]:a&&a.v!=null?[a.v]:H0(s)}
   let r=[];try{r=H0(s)||[]}catch(e){}if(!r.length&&!/^(bsb|bowl|baseball|bowling)/.test(kit)&&typeof aiIntent==="function"){const a=advise();if(a)r=a.cards?[a.cards]:a.pass?["pass"]:a.v!=null?[a.v]:[]}return r}}
 /* ---- 一行說明 ---- */
 const st=document.createElement("style");st.textContent="#advLine{position:absolute;left:4px;right:4px;top:3px;z-index:6;text-align:center;font:800 13px/1.3 system-ui,'Noto Sans TC',sans-serif;color:#ffe14d;pointer-events:none;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000,0 0 5px #000}#advLine small{font-size:12px;font-weight:700;color:#fff}#advLine:empty{display:none}#advLine span{display:inline-block;padding:1px 9px;border-radius:9px;background:rgba(17,75,46,.94)}";document.head.appendChild(st);
@@ -2287,7 +2287,7 @@ const esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})
 const comboT=c=>{try{return typeof comboName==="function"&&typeof combo==="function"&&comboName(combo(c))||""}catch(e){return""}};
 const namesT=c=>{try{const t=c.map(x=>typeof cardName==="function"?cardName(x):null);return t.every(x=>typeof x==="string"&&x&&x.length<6)?t.join(" "):""}catch(e){return""}};
 function line(){let h="";if(HINT.on&&!G.over&&act()){const k=ask();{const a=k&&k.opts&&k.opts.length?advise():null;
-   if(a&&a.t&&k.opts.length===1&&kit!=="xzb");else if(a&&a.t)h="AI 建議："+esc(kit==="spd"&&/^\d+$/.test(a.t)?"叫 "+a.t+" 墩":String(a.t).replace(/^建議(\d)：/,"第 $1 種 "))+(a.w?" <small>"+esc(a.w)+"</small>":"");
+   if(a&&a.cards)h="AI 建議：出 "+esc(namesT(a.cards))+" <small>"+esc(a.w)+"</small>";else if(a&&a.t&&k.opts.length===1&&kit!=="xzb");else if(a&&a.t)h="AI 建議："+esc(kit==="spd"&&/^\d+$/.test(a.t)?"叫 "+a.t+" 墩":String(a.t).replace(/^建議(\d)：/,"第 $1 種 "))+(a.w?" <small>"+esc(a.w)+"</small>":"");
    else if(typeof HITS!=="undefined"&&HITS.some(q=>q.k==="hint"));else{const q=HINT.pts&&HINT.pts[0];if(q==="pass")h="AI 建議："+esc(typeof PASS_WORD!=="undefined"?PASS_WORD:"過")+" <small>這手不出比較好</small>";else if(G.phase==="bid"&&typeof callName==="function"&&typeof q==="number")h="AI 建議："+esc(q>=0?"叫 "+callName(q):callName(q))+" <small>依牌點和牌型判斷</small>";
     else if(typeof q==="number"&&typeof cardName==="function"&&G.hands&&G.hands.some(x=>Array.isArray(x)&&x.includes(q)))h="AI 建議：出 "+esc(cardName(q))+" <small>已幫你選好</small>";
     else if(Array.isArray(q)&&q.length&&G.hands){const n=q.length<=3?namesT(q):comboT(q);h="AI 建議："+(n?"出 "+esc(n):"出 "+q.length+" 張")+" <small>已幫你選好，按「出牌」即可</small>"}}}}
@@ -2306,5 +2306,9 @@ if(typeof openExpose==="function"&&typeof aiExpose==="function"){const O0=openEx
 /* 軍棋佈陣：按 AI 提示換一組 AI 佈陣 */
 if(typeof autoSetup==="function"&&typeof canSetupNow==="function"){const b=$$("bHint"),o0=b.onclick;b.onclick=function(e){if(canSetupNow()){MYSET=autoSetup(typeof mySeatJ==="function"?mySeatJ():mySeat());try{SSEL=-1}catch(_){}draw();toast("已換上 AI 建議的佈陣，再按一次可換別組",1400);return}return o0&&o0.call(this,e)}}
 })();
+</script><script>/* 字型較寬的手機：頂列時間放不下時先縮小，仍放不下就收起，不顯示半截 */
+(()=>{if(typeof fitTop!=="function")return;const F0=fitTop;fitTop=function(){F0();const b=document.querySelector(".top"),c=document.getElementById("clock");if(!b||!c||!b.offsetParent)return;c.style.visibility="";const n=c.closest(".net");if(!n)return;
+ const cut=()=>{const r=c.getBoundingClientRect();return r.width>0&&r.right>n.getBoundingClientRect().right+1};let f=parseFloat(b.style.getPropertyValue("--tf"))||13;while(f>11&&cut()){f-=.5;b.style.setProperty("--tf",f+"px")}if(cut())c.style.visibility="hidden";const l=document.getElementById("lk");if(l){l.style.visibility="";const r=l.getBoundingClientRect();if(r.width&&r.right>n.getBoundingClientRect().right+1)l.style.visibility="hidden"}};
+ let k="";setInterval(()=>{const c=document.getElementById("clock");if(c&&c.offsetParent&&c.textContent.length!==k){k=c.textContent.length;fitTop()}},1000)})();
 </script></body>
 </html>
