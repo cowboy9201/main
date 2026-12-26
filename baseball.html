@@ -68,7 +68,9 @@ canvas{touch-action:none;border-radius:6px;box-shadow:0 10px 30px #000b}
 #msg .btns button.pri{background:#d39b3c;color:#1b130c}
 #hint{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:40;font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 20px #000,0 3px 6px #000;pointer-events:none;opacity:0;transition:opacity .25s}
 #reject{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99;background:#b91c1c;color:#fff;font-weight:900;font-size:20px;padding:16px 22px;border-radius:12px;border:3px solid #fff;max-width:86vw;text-align:center}
-#msg .rt{font-size:13px}#msg .rt td,#msg .rt th{white-space:nowrap}#lobby{padding:8px}#lobby .card{width:100%!important;max-width:680px;min-height:calc(100dvh - 16px);padding:16px 14px!important;font-size:clamp(15px,4.2vw,19px);align-content:start}#lobby .brand h1{font-size:clamp(30px,9vw,44px)!important}#lobby .brand small{font-size:clamp(12px,3.4vw,15px)}#lobby label{font-size:clamp(13px,3.8vw,16px);margin-bottom:7px}#lobby .seg{gap:8px}#lobby .seg button{font-size:clamp(15px,4.4vw,19px)!important;padding:13px 0!important;min-height:50px;border-radius:12px}#lobby input[type=text],#lobby input:not([type]){font-size:17px;min-height:50px;padding:12px 14px}#lobby button{min-height:46px}@media (orientation:portrait){#lobby .card{grid-template-columns:1fr!important}}@media (min-width:700px){#lobby .card{max-width:780px}}button,.btn,label,select,canvas,[role=button]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}</style>
+#msg .rt{font-size:13px}#msg .rt td,#msg .rt th{white-space:nowrap}#lobby{padding:8px}#lobby .card{width:100%!important;max-width:680px;min-height:calc(100dvh - 16px);padding:16px 14px!important;font-size:clamp(15px,4.2vw,19px);align-content:start}#lobby .brand h1{font-size:clamp(30px,9vw,44px)!important}#lobby .brand small{font-size:clamp(12px,3.4vw,15px)}#lobby label{font-size:clamp(13px,3.8vw,16px);margin-bottom:7px}#lobby .seg{gap:8px}#lobby .seg button{font-size:clamp(15px,4.4vw,19px)!important;padding:13px 0!important;min-height:50px;border-radius:12px}#lobby input[type=text],#lobby input:not([type]){font-size:17px;min-height:50px;padding:12px 14px}#lobby button{min-height:46px}@media (orientation:portrait){#lobby .card{grid-template-columns:1fr!important}}@media (min-width:700px){#lobby .card{max-width:780px}}
+#bbBug,#bbBat,#bbBug .st{background:none!important;box-shadow:none!important}#bbBug,#bbBat,#bbBug .tr{border-color:transparent!important}#bbBug,#bbBat{-webkit-text-stroke:3px #0a101c;paint-order:stroke fill}#bbBug .ct i,#bbBug .st svg,#bbBug .tr svg{filter:drop-shadow(0 0 1px #000)}#bbBug .ct i{box-shadow:0 0 0 1px #0a101c}#bbBat{border-left:0!important}
+button,.btn,label,select,canvas,[role=button]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}</style>
 <style>.top .net{display:flex;flex-wrap:wrap;align-items:center;column-gap:.3em;row-gap:3px}.gline{flex:0 0 100%;display:flex;align-items:center;gap:.5em}.gline #clock{position:static;font-size:.85em;opacity:.6}.top .net>#netText{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}.top{padding-top:5px!important}.gtag{flex:none;display:flex;align-items:center;justify-content:center;background:#fff;color:#dc2626;font-weight:900;font-size:1.25em;line-height:1;padding:.25em .45em;border-radius:6px;white-space:nowrap;letter-spacing:.02em;box-shadow:0 1px 3px #0005;font-family:system-ui,sans-serif}</style><script>/* ===== AI 提示統一樣式：鮮明色框＋深色描邊、同色序號、序號不交疊、出現時閃動與飛行 ===== */
 var HFX={C:["#ff1744","#00a8ff","#00e676"],key:"",t0:0,tm:0,DUR:1500};
 function hfxCol(k){return HFX.C[k%HFX.C.length]}
@@ -1276,18 +1278,19 @@ function showCall(T){const el=$("bbCall");let t="",c="",sub="";const k=T.res.kin
 let PSEL={ty:"",tx:0,tz:2.5,on:false},BUNT=false;
 /* ===== 場上人物名牌 =====
    每位人物繪製時登記頭部位置，全部畫完後統一標名：球員一律「背號＋姓名」，壘審標職稱；重疊時自動錯開 */
+const FLIMG={};function flagImg(c){if(!FLAGSVG[c])return null;let i=FLIMG[c];if(!i){i=FLIMG[c]=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" width="90" height="60">'+FLAGSVG[c]+'</svg>')}return i.complete&&i.naturalWidth?i:null}
 let NTAG=[];
-function tagPush(o,cx,top,bot,hw,depth){const nm=o.tag||o.name;if(!nm)return;NTAG.push({t:(o.tag?"":(o.no||o.no===0?o.no+" ":""))+nm,cx,top,bot,hw,d:depth,at:o.at||"top",rd:o.tag?null:!!o.road,c:o.tag?"#aab3c0":(o.team.c1.toLowerCase()==="#ffffff"?o.team.c2:o.team.c1),al:o.al!==undefined&&o.set!=="catchP"&&o.set!=="catch"?Math.max(.6,o.al):1})}
+function tagPush(o,cx,top,bot,hw,depth){const nm=o.tag||o.name;if(!nm)return;NTAG.push({t:(o.tag?"":(o.no||o.no===0?o.no+" ":""))+nm,cx,top,bot,hw,d:depth,at:o.at||"top",rd:o.tag?null:!!o.road,fg:o.tag?null:o.team.s,c:o.tag?"#aab3c0":(o.team.c1.toLowerCase()==="#ffffff"?o.team.c2:o.team.c1),al:o.al!==undefined&&o.set!=="catchP"&&o.set!=="catch"?Math.max(.6,o.al):1})}
 function drawTags(){if(!NTAG.length)return;const s0=G.over?-1:dispState().s0,L=NTAG.sort((a,b)=>a.d-b.d),done=[];ctx.save();ctx.textBaseline="middle";ctx.textAlign="left";
  for(const g of L){if(g.cx<-10||g.cx>W+10||g.bot<0||g.top>Hh)continue;
-  const f=Math.max(10,Math.min(14,(g.bot-g.top)*.13));ctx.font="800 "+f+"px system-ui,'Noto Sans TC',sans-serif";const w=ctx.measureText(g.t).width+f*1.05,h=f*1.45;
+  const f=Math.max(10,Math.min(14,(g.bot-g.top)*.13));ctx.font="800 "+f+"px system-ui,'Noto Sans TC',sans-serif";const fi=g.fg?flagImg(g.fg):null,fw=fi?f*1.35:0,w=ctx.measureText(g.t).width+f*1.05+(fi?fw-f*.1:0),h=f*1.45;
   const pos={top:[g.cx-w/2,g.top-h-2],bottom:[g.cx-w/2,g.bot+3],left:[g.cx-g.hw-w-2,g.top+(g.bot-g.top)*.30],right:[g.cx+g.hw+2,g.top+(g.bot-g.top)*.30]};
   const hit=(x,y)=>done.some(r=>x<r[0]+r[2]+1&&x+w+1>r[0]&&y<r[1]+r[3]+1&&y+h+1>r[1]);
   const fix=p=>[Math.max(2,Math.min(W-w-2,p[0])),Math.max(2,Math.min(Hh-h-2,p[1]))];
   let b=null;for(const k of[g.at,"top","bottom","right","left"]){const p=fix(pos[k]);if(!hit(p[0],p[1])){b=p;break}}
   if(!b){b=fix(pos.top);for(let i=0;i<12&&hit(b[0],b[1]);i++)b=[b[0],Math.max(2,b[1]-h-1)]}
-  done.push([b[0],b[1],w,h]);ctx.globalAlpha=g.al;ctx.fillStyle="rgba(8,14,26,.74)";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(b[0],b[1],w,h,h*.28);else ctx.rect(b[0],b[1],w,h);ctx.fill();
-  ctx.fillStyle=g.c;ctx.fillRect(b[0]+f*.22,b[1]+h*.2,f*.2,h*.6);ctx.fillStyle=g.rd!==null&&s0>=0&&g.rd===(s0!==G.hs)?"#ffd84a":"#fff";ctx.fillText(g.t,b[0]+f*.62,b[1]+h*.53)}
+  done.push([b[0],b[1],w,h]);ctx.globalAlpha=g.al*.5;ctx.lineJoin="round";ctx.lineWidth=Math.max(1.6,f*.17);ctx.strokeStyle="#08101c";const tx=b[0]+(fi?fw+f*.45:f*.62);if(!fi)ctx.strokeRect(b[0]+f*.22,b[1]+h*.2,f*.2,h*.6);ctx.strokeText(g.t,tx,b[1]+h*.53);
+  if(fi){const fh=fw*2/3,fy=b[1]+(h-fh)/2;ctx.fillStyle="#08101c";ctx.fillRect(b[0]+f*.1,fy-.8,fw+1.6,fh+1.6);ctx.drawImage(fi,b[0]+f*.1+.8,fy,fw,fh)}else{ctx.fillStyle=g.c;ctx.fillRect(b[0]+f*.22,b[1]+h*.2,f*.2,h*.6)}ctx.fillStyle=g.rd!==null&&s0>=0&&g.rd===(s0!==G.hs)?"#ffd84a":"#fff";ctx.fillText(g.t,tx,b[1]+h*.53)}
  ctx.restore();NTAG=[]}
 function draw(){if(!cv.width)return;NTAG=[];W=cv.width/px;Hh=cv.height/px;X=ctx;ctx.setTransform(px,0,0,px,0,0);if(KANIM&&KA.kind==="coach"){drawCoach(nowS()-KA.t0);hudUpdate();["bbBat","bbPit","bbRun"].forEach(i=>{const e=$(i);if(e)e.style.visibility="hidden"});return}const _oc=document.getElementById("bbCoachTop");if(_oc)_oc.style.display="none";if(KANIM&&KA.kind==="chg"){drawChg(nowS()-KA.t0);hudUpdate();["bbBat","bbPit","bbRun"].forEach(i=>{const e=$(i);if(e)e.style.visibility="hidden"});return}["bbBat","bbPit","bbRun"].forEach(i=>{const e=$(i);if(e&&e.style.visibility)e.style.visibility=""});
  const T=KA.T,t=KANIM?nowS()-KA.t0:0,ip=KANIM&&T&&T.k==="r"&&T.call==="inplay"&&KA.tc>=0;let q=0;if(ip)q=smooth((t-KA.tc-.12)/.45);
@@ -1351,6 +1354,8 @@ function playBall(P,tau){const th=throws(P);for(const s of th){if(tau>s.t0&&tau<
 function basePt(p){p=Math.max(0,Math.min(4,p));const i=Math.min(3,Math.floor(p)),f=p-i;return[lerp(BASE[i][0],BASE[i+1][0],f),lerp(BASE[i][1],BASE[i+1][1],f)]}
 /* 比賽過程：守備、跑壘 */
 let GLV=null,HNDV=null;
+/* 到這一刻為止實際跑過的路程（呎） */
+function ranOf(k,t){let d=0;for(let i=1;i<k.length&&k[i-1][0]<t;i++){const p=kf(k,k[i-1][0]),q=kf(k,Math.min(t,k[i][0]-1e-6));d+=Math.hypot(q[0]-p[0],q[1]-p[1]);}return d;}
 function drawPlay(tau,T,q){GLV=null;HNDV=null;const P=T.play.P,fs=1-T.s,bs=T.s,ft=TM(fs),bt=TM(bs),road=s=>s!==G.hs;const objs=[];
  const TH=throws(P);
  POS.forEach(p=>{const h=p==="P"?ft.ps[T.pi]:ft.lu.find(x=>x.pos===p)||{n:"",no:""};let pos=FPOS[p],moving=false;const k=P.fl[p];if(k){pos=kf(k,tau);moving=tau>k[0][0]&&tau<k[k.length-1][0]}
@@ -1358,7 +1363,7 @@ function drawPlay(tau,T,q){GLV=null;HNDV=null;const P=T.play.P,fs=1-T.s,bs=T.s,f
    /* 傳球動作：出手那一格對準球離手的時間 */for(const s of TH){if(Math.hypot(pos[0]-s.a[0],pos[1]-s.a[1])>9)continue;const rel=s.t0+s.hold;if(tau>=rel-.34&&tau<=rel+.36){const a=pr(s.a[0],s.a[1],0),b=pr(s.b[0],s.b[1],0);o={set:"throwF",k:5+(tau-rel)/.068,flip:a&&b?b[0]<a[0]:false,rel};break}}
    /* 接高飛球／撿滾地球 */if(!o){const e=P.ev.find(e=>(e[1]==="catch"||e[1]==="field")&&e[2]===p);if(e){const fly=e[1]==="catch";if(fly&&tau>=e[0]-.45&&tau<=e[0]+.4)o={set:"catchF",k:(tau-e[0]+.45)/.85*6,flip:true,e0:e[0]};else if(!fly&&tau>=e[0]-.36&&tau<=e[0]+.34)o={set:"fieldG",k:(tau-e[0]+.36)/.7*7,flip:true,e0:e[0]}}}
    /* 接到球之後、傳出去之前：球一直留在手套裡（站著就抱在胸前，移動中就跟著手套） */let keep=null;if(!o){const e=P.ev.filter(e=>(e[1]==="catch"||e[1]==="field")&&e[2]===p&&tau>e[0]).pop();if(e){const th=TH.find(s=>s.t0+s.hold>e[0]-.05&&s.t0>=e[0]-.3);if(!th||tau<th.t0+th.hold)keep=e[0]}else{const rc=TH.filter(s=>tau>s.t1&&Math.hypot(pos[0]-s.b[0],pos[1]-s.b[1])<9).pop();if(rc){const nx=TH.find(s=>s.t0>=rc.t1-.01);if((!nx||tau<nx.t0+nx.hold)&&!TH.some(s=>tau<s.t1&&tau>s.t0+s.hold))keep=rc.t1}}if(keep!==null&&!moving)o={set:"catchF",k:6,flip:true,e0:keep}}
-   if(!o&&moving){const p2=kf(k,tau+.08),S=SPR&&SPR.runF,rd=runDir("runF",p2[0]-pos[0],p2[1]-pos[1]);o={set:rd.set,k:S?Math.floor(tau*7.5/(S.cyc||3)*1.2*S.f.length)%S.f.length:0,flip:rd.flip};if(keep!==null)o.e0=keep}
+   if(!o&&moving){const p2=kf(k,tau+.08),S=SPR&&SPR.runF,rd=runDir("runF",p2[0]-pos[0],p2[1]-pos[1]);o={set:rd.set,k:S?Math.floor(ranOf(k,tau)*.3048/((S.cyc||3)*1.25)*S.f.length)%S.f.length:0,flip:rd.flip};if(keep!==null)o.e0=keep}
    if(!o)o={set:"readyH",k:0};
    const okS=SPR&&drawSpr(pos[0],pos[1],Object.assign(o,fo));if(okS&&o.gl&&o.e0!==undefined)GLV={x:o.gl[0],y:o.gl[1],dt:tau-o.e0};if(okS&&o.gl&&o.rel!==undefined)HNDV={x:o.gl[0],y:o.gl[1],dt:tau-o.rel};okS||drawFig(pos[0],pos[1],{kind:moving?"run":"ready",u:tau*1.6,team:ft,road:road(fs),name:h.n,no:h.no,flip:true})}})});
  /* 跑者 */const moved=new Set();P.run.forEach(r=>{moved.add(r.lu);const pg=kf(r.k,tau)[0],out=r.out&&tau>=r.out,h=bt.lu[r.lu]||{n:"",no:""};if(pg>=4&&tau>r.k[r.k.length-1][0]+1.1)return;const[x,y]=basePt(pg);const nx=basePt(Math.min(4,pg+.05));const dir=pr(nx[0],nx[1],0),cur=pr(x,y,0);const left=dir&&cur?dir[0]<cur[0]:false;const run=tau>r.k[0][0]&&tau<r.k[r.k.length-1][0];/* 出局的跑者也要跑完到壘，不能用站姿滑過去 */
@@ -1393,7 +1398,7 @@ function drawChg(t){const C0=KA.chg,road=s=>s!==G.hs;
  const move=(s,from,to,t0,dur,i,p)=>{const tm=TM(s),h=p==="P"?tm.ps[G.pit[s]]||{}:(tm.lu.find(x=>x.pos===p)||{});const u=Math.max(0,Math.min(1,(t-t0)/dur)),e=u<.5?2*u*u:1-2*(1-u)*(1-u);
   const x=lerp(from[0],to[0],e),y=lerp(from[1],to[1],e);if(u>=1&&s===C0.off)return;/* 已經回到休息區 */
   const moving=u>0&&u<1,dx=to[0]-from[0],dy=to[1]-from[1],dist=Math.hypot(dx,dy)*e;
-  objs.push({y,f:()=>{const base="runF";let o;if(moving){const S=SPR&&SPR.runF,rd=runDir(base,dx,dy),nf=S?S.f.length:1;o={set:rd.set,k:S?Math.floor(dist*.3048/((S.cyc||3)*1.25)*nf)%nf:0,flip:rd.flip}}else o={set:"readyH",k:0,flip:x>0};
+  objs.push({y,f:()=>{const base="runF";let o;if(moving){const S=SPR&&SPR.runF,rd=runDir(base,dx,dy),nf=S?S.f.length:1;o={set:rd.set,k:S?Math.floor(dist*.3048/((S.cyc||3)*1.25*1.45)*nf)%nf:0,flip:rd.flip}}else o={set:"readyH",k:0,flip:x>0};
    (SPR&&drawSpr(x,y,Object.assign(o,{team:tm,road:road(s),no:h.no,name:h.n,hs:1.45})))||drawFig(x,y,{kind:moving?"run":"ready",u:t*1.6,team:tm,road:road(s),name:h.n||"",no:h.no||"",flip:true})}})};
  POS.forEach((p,i)=>{const d=dugout(C0.off,i);move(C0.off,FPOS[p],d,.25+i*.06,1.6+Math.hypot(FPOS[p][0]-d[0],FPOS[p][1]-d[1])/260,i,p)});
  POS.forEach((p,i)=>{const d=dugout(C0.on,i);move(C0.on,d,FPOS[p],1.0+i*.07,1.4+Math.hypot(FPOS[p][0]-d[0],FPOS[p][1]-d[1])/240,i,p)});
@@ -1401,12 +1406,11 @@ function drawChg(t){const C0=KA.chg,road=s=>s!==G.hs;
  /* 橫幅 */
  const tin=smooth((t-.15)/.45),tout=smooth((t-(CHG_T-.5))/.45),sl=(1-tin)*-W+tout*W;if(tin<=0)return;
  const bt=TM(C0.off),ft=TM(C0.on)/* 下一個半局：剛才守備的隊伍改進攻 */,cc=tm=>tm.c1.toLowerCase()==="#ffffff"?tm.c2:tm.c1,bw=Math.min(W*.92,520),bh=Math.min(Hh*.2,108),bx=(W-bw)/2+sl,by=Hh*.2;
- ctx.save();ctx.globalAlpha=.94;ctx.fillStyle="rgba(10,16,30,.88)";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,bw,bh,10);else ctx.rect(bx,by,bw,bh);ctx.fill();
- ctx.fillStyle=cc(bt);ctx.fillRect(bx,by,bw*.025,bh);ctx.fillRect(bx+bw*.975,by,bw*.025,bh);
- ctx.globalAlpha=1;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ffd23f";ctx.font="900 "+(bh*.3)+"px system-ui,sans-serif";ctx.fillText("三出局　攻守交換",bx+bw/2,by+bh*.3);
+ ctx.save();ctx.lineJoin="round";ctx.strokeStyle="#08101c";ctx.lineWidth=5;const FT=(t,x,y)=>{ctx.strokeText(t,x,y);ctx.fillText(t,x,y)};
+ ctx.globalAlpha=1;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ffd23f";ctx.font="900 "+(bh*.3)+"px system-ui,sans-serif";FT("三出局　攻守交換",bx+bw/2,by+bh*.3);
  const vs=1-G.hs;ctx.fillStyle="#fff";ctx.font="800 "+(bh*.22)+"px system-ui,sans-serif";
- ctx.fillText((C0.half?"▼ 第"+(C0.inn+1)+"局下":"▲ 第"+(C0.inn+1)+"局上")+"　"+bt.s+" 進攻",bx+bw/2,by+bh*.62);
- ctx.font="700 "+(bh*.17)+"px system-ui,sans-serif";ctx.fillStyle="#cbd5e1";ctx.fillText(TM(vs).s+" "+G.R[vs]+" : "+G.R[G.hs]+" "+TM(G.hs).s,bx+bw/2,by+bh*.86);ctx.restore()}
+ FT((C0.half?"▼ 第"+(C0.inn+1)+"局下":"▲ 第"+(C0.inn+1)+"局上")+"　"+bt.s+" 進攻",bx+bw/2,by+bh*.62);
+ ctx.font="700 "+(bh*.17)+"px system-ui,sans-serif";ctx.fillStyle="#cbd5e1";FT(TM(vs).s+" "+G.R[vs]+" : "+G.R[G.hs]+" "+TM(G.hs).s,bx+bw/2,by+bh*.86);ctx.restore()}
 
 /* ---------- 教練特寫：進攻方總教練在休息區前下戰術暗號（摸帽簷、鼻子、胸口、手臂、皮帶、耳朵、拍手） ---------- */
 const CO_T=2.9;let COACH_LAST=-9;
@@ -1423,9 +1427,9 @@ function drawCoach(t){const tm=TM(KA.co.s),col=tm.c1.toLowerCase()==="#ffffff"?t
  /* 欄杆（在教練前面） */ctx.fillStyle="#9aa3ad";ctx.fillRect(0,H_*.9,W_,H_*.018);ctx.fillStyle="#5f6770";for(let x=W_*.08;x<W_;x+=W_*.28)ctx.fillRect(x,H_*.9,H_*.014,H_*.1);
  
 /* 字幕資訊框（先畫，位於教練身後） */const sl=(1-smooth(t/.35))*-W_,bw=Math.min(W_*.9,420),bh=Math.min(H_*.09,74),bx=W_*.05+sl,by=H_*.9;
- ctx.save();ctx.fillStyle="rgba(10,16,30,.9)";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,bw,bh,8);else ctx.rect(bx,by,bw,bh);ctx.fill();ctx.fillStyle=col;ctx.fillRect(bx,by,6,bh);
- ctx.textBaseline="middle";ctx.fillStyle="#fff";ctx.font="900 "+(bh*.34)+"px system-ui,sans-serif";ctx.fillText(tm.n+" 總教練　"+(tm.mgr||""),bx+16,by+bh*.34);
- ctx.fillStyle="#ffd23f";ctx.font="700 "+(bh*.26)+"px system-ui,sans-serif";ctx.fillText("下達戰術暗號"+".".repeat(1+Math.floor(t*3)%3),bx+16,by+bh*.72);ctx.restore()
+ ctx.save();ctx.lineJoin="round";ctx.strokeStyle="#08101c";ctx.lineWidth=4;const FT=(t,x,y)=>{ctx.strokeText(t,x,y);ctx.fillText(t,x,y)};
+ ctx.textBaseline="middle";ctx.fillStyle="#fff";ctx.font="900 "+(bh*.34)+"px system-ui,sans-serif";FT(tm.n+" 總教練　"+(tm.mgr||""),bx+16,by+bh*.34);
+ ctx.fillStyle="#ffd23f";ctx.font="700 "+(bh*.26)+"px system-ui,sans-serif";FT("下達戰術暗號"+".".repeat(1+Math.floor(t*3)%3),bx+16,by+bh*.72);ctx.restore()
 /* 教練 */const S=SPR.coach,k=t<.35?0:Math.min(S.f.length-1,1+Math.floor((t-.35)/.2)%(S.f.length-1)),img=sprTint("coach",k,tm,false,appOf(tm.mgr));
  if(img){const capp=appOf(tm.mgr),sc=Math.min(H_*.86/S.h,W_*.9/S.w)*(capp?capp.hs:1),scX=sc,dw=S.w*scX,dh=S.h*sc,zoom=1+Math.min(.06,t*.02);ctx.save();ctx.translate(W_/2,H_*.02);ctx.scale(zoom,zoom);ctx.drawImage(img,-appWarpX(S,k,capp,S.a[0],S.a[1])*scX,0,dw,dh);appOverlay(S,k,capp,scX,sc,appWarpX(S,k,capp,S.a[0],S.a[1])*scX,0,tm,"coach");ctx.restore()}
   ctx=_mc;X=ctx}
@@ -1437,7 +1441,7 @@ function umpCut(){const T=KA.T;if(!KANIM||!T||T.k!=="r"||!(T.call==="strike"||T.
  ctx.strokeStyle="#ffffff18";ctx.lineWidth=1;for(let x=0;x<W_;x+=10){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+H_*.3,H_*.55);ctx.stroke();ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-H_*.3,H_*.55);ctx.stroke()}
  ctx.fillStyle="#fff";ctx.globalAlpha=fade*.9;ctx.beginPath();ctx.moveTo(W_*.42,H_*.9);ctx.lineTo(W_*.58,H_*.9);ctx.lineTo(W_*.6,H_*.95);ctx.lineTo(W_*.5,H_*.99);ctx.lineTo(W_*.4,H_*.95);ctx.closePath();ctx.fill();ctx.globalAlpha=fade;
  if(img){const sc=Math.min(H_*.86/S.h,W_*.95/S.w),zoom=1+t*.03;ctx.translate(W_/2,H_*.93);ctx.scale(zoom,zoom);ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(0,0,S.w*sc*.3,S.w*sc*.06,0,0,7);ctx.fill();ctx.drawImage(img,-S.a[0]*sc,-S.a[1]*sc,S.w*sc,S.h*sc)}
- ctx.setTransform(px,0,0,px,0,0);ctx.globalAlpha=fade;{const f=Math.max(15,H_*.024),tx="主審",w=(ctx.font="800 "+f+"px system-ui,sans-serif",ctx.measureText(tx).width)+f*1.2;ctx.textBaseline="middle";ctx.textAlign="center";ctx.fillStyle="rgba(8,14,26,.78)";ctx.beginPath();if(ctx.roundRect)ctx.roundRect(W_*.5-w/2,H_*.955,w,f*1.6,6);else ctx.rect(W_*.5-w/2,H_*.955,w,f*1.6);ctx.fill();ctx.fillStyle="#fff";ctx.fillText(tx,W_*.5,H_*.955+f*.83)}
+ ctx.setTransform(px,0,0,px,0,0);ctx.globalAlpha=fade;{const f=Math.max(15,H_*.024),tx="主審",w=(ctx.font="800 "+f+"px system-ui,sans-serif",ctx.measureText(tx).width)+f*1.2;ctx.textBaseline="middle";ctx.textAlign="center";ctx.lineJoin="round";ctx.lineWidth=f*.24;ctx.strokeStyle="#08101c";ctx.strokeText(tx,W_*.5,H_*.955+f*.83);ctx.fillStyle="#fff";ctx.fillText(tx,W_*.5,H_*.955+f*.83)}
  ctx.restore();
  /* 字幕 */ctx.save();ctx.globalAlpha=fade;const fs=Math.min(W_*.085,H_*.07);ctx.font="900 "+fs+"px system-ui,sans-serif";ctx.textAlign="center";ctx.lineWidth=fs*.12;ctx.strokeStyle="#000";const tx=T.call==="strike"?(T.res&&T.res.kind==="kl"?"好球！三振出局":"好球！"):T.call==="hbp"?"觸身球！保送上一壘":T.res&&T.res.kind==="bb"?"壞球！四壞球保送":"壞球";ctx.fillStyle=T.call==="strike"?"#ffd23f":T.call==="hbp"?"#fca5a5":"#7dd3fc";ctx.strokeText(tx,W_/2,H_*.8);ctx.fillText(tx,W_/2,H_*.8);ctx.restore()}
 
@@ -1977,5 +1981,93 @@ setTimeout(()=>{if(cmdOn())cmdStart()},1500);
 </script>
 
 <script>(()=>{const home=()=>{location.replace(location.pathname+location.search)};window.addEventListener("popstate",()=>{if(!location.hash)home()});const add=()=>{const c=document.querySelector("#lobby .card,.tw16-lobby-card");if(!c||document.getElementById("toMenu"))return;const b=document.createElement("button");b.id="toMenu";b.textContent="← 回遊戲選單";b.style.cssText="align-self:flex-start;margin:-4px 0 10px;padding:6px 12px;border-radius:10px;border:1px solid #5b4027;background:#2a1c10;color:#f2c46d;font:800 14px system-ui;cursor:pointer";b.onclick=home;c.insertBefore(b,c.firstChild)};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",add):add();setInterval(add,1500)})()</script><script>(()=>{const g=document.getElementById("gline"),c=document.getElementById("clock");if(g&&c)g.appendChild(c)})();</script><script>/*VERMOVE*/(function(){const v=document.getElementById("ver"),h=document.querySelector(".card .brand h1");if(v&&h){h.insertAdjacentElement("afterend",v);v.style.cssText="margin:3px 0 2px;padding:0;font-size:12px;font-weight:700;color:#f2c46d;opacity:.9;text-align:left;letter-spacing:.3px"}})()</script>
-<style id="lobbyFit">@media (orientation:landscape) and (max-height:600px){#lobby{padding:6px 10px!important}#lobby .card{width:min(780px,96vw)!important;max-width:none!important;padding:12px 18px!important;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:center}#lobby .card>.brand{margin:0!important}#lobby .card #toMenu{margin:0!important;justify-self:start}#lobby .card>.field{margin:0!important}#lobby .card>.row2{margin:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus{margin:0!important;min-height:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus:empty{display:none}.tw16-lobby{padding-top:6px!important;padding-bottom:6px!important}#game .top{padding-top:3px!important;padding-bottom:3px!important;flex-wrap:nowrap!important;align-items:center!important}#game .top .net{flex:1 1 auto!important;max-width:none!important;width:auto!important;min-width:0!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}#game .top .tright{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important}#game .top .net>.gline{flex:0 0 auto!important}#game .top .trow{flex-wrap:nowrap!important}#game>.players{position:absolute!important;left:6px;right:6px;top:36px;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;justify-content:space-between!important;align-items:flex-start;pointer-events:none;z-index:3}#game>.players>.pl{flex:0 0 auto!important;width:clamp(96px,calc((100vw - 100vh + 84px)/2 - 20px),210px)!important;grid-template-columns:auto minmax(0,1fr)!important;padding:6px 8px!important}#game>.players .cap b{grid-column:1/-1;font-size:12.5px!important}#game>.players~#boardWrap #gLegend,#game>.players~#gLegend{display:none!important}#game .bar button{padding-top:5px!important;padding-bottom:5px!important;min-height:0!important}}#lobby .brand>div:last-child{min-width:0}#lobby #ver{white-space:nowrap;font-size:clamp(9px,2.9vw,12px)!important}@media (orientation:landscape) and (max-height:600px){#msg{top:50%!important}}</style><script>(()=>{const mz=()=>{const m=document.querySelector("#msg");if(!m)return;const go=()=>{if(!m.getClientRects().length)return;m.style.zoom="";const z=Math.min(1,(innerHeight-10)/m.offsetHeight);m.style.zoom=z<.995?Math.max(.45,z).toFixed(3):""};new MutationObserver(go).observe(m,{childList:true,attributes:true,attributeFilter:["class"]});addEventListener("resize",go)};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",mz):mz()})();(()=>{const Q="#lobby .card,.tw16-lobby-card,#setup>div";let k0="";const fit=()=>{const c=document.querySelector(Q);if(!c||!c.offsetParent&&getComputedStyle(c).position!=="fixed"&&!c.getClientRects().length)return;const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName)&&c.contains(a)&&innerWidth===+c.dataset.fw)return;const ow=c.style.zoom;c.style.zoom=1;const P=getComputedStyle(c.parentElement),pv=Math.max(14,parseFloat(P.paddingTop)+parseFloat(P.paddingBottom)+2),w=c.offsetWidth,h=c.offsetHeight,z=Math.max(.4,Math.min(1.5,(innerWidth-8)/w));c.style.zoom=z<1?z.toFixed(3):"";c.dataset.fw=innerWidth};const go=()=>{try{fit()}catch(e){}};addEventListener("resize",()=>{go();setTimeout(go,250)});addEventListener("orientationchange",()=>setTimeout(go,350));const tick=()=>{const c=document.querySelector(Q);if(!c)return;const k=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom;if(k!==k0){go();k0=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",tick):tick();[60,300,900,1700,3000].forEach(t=>setTimeout(tick,t));setInterval(tick,1500)})()</script></body>
+<style id="lobbyFit">@media (orientation:landscape) and (max-height:600px){#lobby{padding:6px 10px!important}#lobby .card{width:min(780px,96vw)!important;max-width:none!important;padding:12px 18px!important;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:center}#lobby .card>.brand{margin:0!important}#lobby .card #toMenu{margin:0!important;justify-self:start}#lobby .card>.field{margin:0!important}#lobby .card>.row2{margin:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus{margin:0!important;min-height:0!important;grid-column:1/-1}#lobby .card>#lobbyStatus:empty{display:none}.tw16-lobby{padding-top:6px!important;padding-bottom:6px!important}#game .top{padding-top:3px!important;padding-bottom:3px!important;flex-wrap:nowrap!important;align-items:center!important}#game .top .net{flex:1 1 auto!important;max-width:none!important;width:auto!important;min-width:0!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}#game .top .tright{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important}#game .top .net>.gline{flex:0 0 auto!important}#game .top .trow{flex-wrap:nowrap!important}#game>.players{position:absolute!important;left:6px;right:6px;top:36px;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;justify-content:space-between!important;align-items:flex-start;pointer-events:none;z-index:3}#game>.players>.pl{flex:0 0 auto!important;width:clamp(96px,calc((100vw - 100vh + 84px)/2 - 20px),210px)!important;grid-template-columns:auto minmax(0,1fr)!important;padding:6px 8px!important}#game>.players .cap b{grid-column:1/-1;font-size:12.5px!important}#game>.players~#boardWrap #gLegend,#game>.players~#gLegend{display:none!important}#game .bar button{padding-top:5px!important;padding-bottom:5px!important;min-height:0!important}}#lobby .brand>div:last-child{min-width:0}#lobby #ver{white-space:nowrap;font-size:clamp(9px,2.9vw,12px)!important}@media (orientation:landscape) and (max-height:600px){#msg{top:50%!important}}</style><script>(()=>{const mz=()=>{const m=document.querySelector("#msg");if(!m)return;const go=()=>{if(!m.getClientRects().length)return;m.style.zoom="";const z=Math.min(1,(innerHeight-10)/m.offsetHeight);m.style.zoom=z<.995?Math.max(.45,z).toFixed(3):""};new MutationObserver(go).observe(m,{childList:true,attributes:true,attributeFilter:["class"]});addEventListener("resize",go)};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",mz):mz()})();(()=>{const Q="#lobby .card,.tw16-lobby-card,#setup>div";let k0="";const fit=()=>{const c=document.querySelector(Q);if(!c||!c.offsetParent&&getComputedStyle(c).position!=="fixed"&&!c.getClientRects().length)return;const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName)&&c.contains(a)&&innerWidth===+c.dataset.fw)return;const ow=c.style.zoom;c.style.zoom=1;const P=getComputedStyle(c.parentElement),pv=Math.max(14,parseFloat(P.paddingTop)+parseFloat(P.paddingBottom)+2),w=c.offsetWidth,h=c.offsetHeight,z=Math.max(.4,Math.min(1.5,(innerWidth-8)/w));c.style.zoom=z<1?z.toFixed(3):"";c.dataset.fw=innerWidth};const go=()=>{try{fit()}catch(e){}};addEventListener("resize",()=>{go();setTimeout(go,250)});addEventListener("orientationchange",()=>setTimeout(go,350));const tick=()=>{const c=document.querySelector(Q);if(!c)return;const k=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom;if(k!==k0){go();k0=c.childElementCount+"|"+innerWidth+"|"+innerHeight+"|"+c.scrollHeight+"|"+c.style.zoom}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",tick):tick();[60,300,900,1700,3000].forEach(t=>setTimeout(tick,t));setInterval(tick,1500)})()</script><script>(()=>{ /* AI 建議：補齊叫牌、下注、亮主等決定，附勝率與理由；同一局面建議固定不變 */
+const $$=i=>document.getElementById(i),pc=x=>Math.round(x*100)+"%",kit=typeof KIT_PRE==="undefined"?"":KIT_PRE;
+if(typeof HINT==="undefined"||!$$("bHint")||!$$("boardWrap"))return;
+const hsh=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return h>>>0};
+function seeded(key,f){const R=Math.random;let a=hsh(key);Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};try{return f()}finally{Math.random=R}}
+const me=()=>{try{return mySeat()}catch(e){return-1}},ask=()=>{try{return specialAsk(me())}catch(e){return null}},
+ act=()=>{try{return canActNow()}catch(e){try{return canPlayNow()||typeof canBidNow==="function"&&canBidNow()}catch(_){return false}}};
+const mine=()=>{const h=G.hands&&G.hands[me()];return Array.isArray(h)?h.join():""};
+const sig=()=>{const k=ask();return[G.gameNo||0,G.moveNo,G.phase,G.turn,k&&k.opts?k.opts.map(o=>o.v+(o.dis?"x":"")).join():"",k?k.title||"":"",mine()].join("|")};
+const pickR=(L,big)=>{const r=L.filter(o=>/^r\d/.test(o.v)&&!o.dis);return r.length?r[big?r.length-1:0].v:null};
+/* ---- 各遊戲的判斷 ---- */
+const X={
+ zjh(s,L){const c=cost(s),P=pot(),op=live().length-1;
+  if(!G.seen[s])return G.nAct<4&&G.dan<=20?["call","悶牌跟注只付一半，先跟著看情況"]:["look",G.dan>20?"單注已加到 "+G.dan+"，先看牌再決定":"已經跟了幾輪，該看牌了"];
+  const H=G.hands[s],E=zeval(H),kn=new Set(H);let a=0,b=0;const N=1500;for(let k=0;k<N;k++){const d=[];while(d.length<3*op){const x=Math.random()*52|0;if(!kn.has(x)&&!d.includes(x))d.push(x)}let w=1;for(let o=0;o<op;o++){const z=zcmp(E,zeval(d.slice(o*3,o*3+3)))>0;if(!o)b+=z;if(!z)w=0}a+=w}
+  a/=N;b/=N;const need=c/(P+c),t="勝率約 "+pc(a),cm=L.filter(o=>/^c\d/.test(o.v)&&!o.dis);
+  if(a<need*1.05||b<.38)return["fold",t+(pc(a)===pc(need)||a>need?"，牌偏小，不值得再投錢":"，跟注至少要 "+pc(need)+"，不划算")];
+  if(b>.88&&G.dan<100){const r=pickR(L);if(r)return[r,t+"，牌很大，加注多贏一點"]}
+  if(cm.length&&b<.8&&(op===1||G.nAct>9)&&b>.5)return[cm[0].v,"單挑勝率約 "+pc(b)+"，直接比牌，省得再加碼"];
+  return["call",t+"，高於需要的 "+pc(need)+"，可以跟"]},
+ poker(s,L){const eq=equity(s,500),need=Math.max(0,G.toCall-G.cur[s]),P=pot(),od=need?need/(P+need):0,t="勝率約 "+pc(eq),has=v=>L.some(o=>o.v===v&&!o.dis);
+  if(need&&eq<od*1.05&&has("fold"))return["fold",t+(pc(eq)===pc(od)||eq>od?"，和代價差不多，不值得冒險":"，跟注至少要 "+pc(od)+"，不划算")];
+  if(eq>.7){const r=pickR(L,eq>.85);if(r)return[r,t+"，領先時加注"];if(eq>.8&&has("allin")&&!need)return["allin",t+"，籌碼不多，全下"]}
+  if(eq>.55&&!need){const r=pickR(L);if(r)return[r,t+"，小注試探"]}
+  return need?["call",t+"，高於需要的 "+pc(od)+"，可以跟"]:["check",t+"，免費看下一張"]},
+ bank(s,L){let w=0;const N=1200,H=G.hands[s].slice(0,SEEN),kn=new Set(H),D=kit==="ebg"?40:52,b=G.banker;for(let k=0;k<N;k++){const d=[],q=2*NCARD-SEEN;while(d.length<q){const x=Math.random()*D|0;if(!kn.has(x)&&!d.includes(x))d.push(x)}if(cmpHand(evalHand(H.concat(d.slice(0,NCARD-SEEN))),evalHand(d.slice(NCARD-SEEN)))>0)w++}
+  w/=N;const m=w>.75?5:w>.62?3:w>.5?2:1;return["m"+m,"贏莊家的機率約 "+pc(w)+(m>1?"，可以押大一點":"，押最小")]},
+ bj(s,L){const v=aiIntent(s).v;if(G.phase==="bet")return["b10","還沒看到牌，莊家略占優勢，小注就好"];if(G.phase==="ins")return["noins","保險長期會虧，不買"];
+  const h=curHand(s),t=total(h),u=cv1(G.dealer[0]),U=u===11?"A":u,sf=soft(h),bust=[2,3,4,5,6,7,8,9,10,10,10,10].filter(x=>t+x>21).length/13;
+  return[v,v==="split"?"這對牌分開打比較有利":v==="double"?t+" 點對莊家 "+U+"，加倍最有利":v==="stand"?(t>=17?t+" 點夠大，再要容易爆":"莊家明牌 "+U+" 容易爆，讓他去補"):sf?"有 A 可當 1 點，再要不會爆":"再要一張爆掉的機率 "+pc(bust)+(t>11?"，但莊家 "+U+" 很強，停牌更吃虧":"")]},
+ sdb(s){if(G.phase==="bet")return["b10","還沒看到牌，小注就好"];const v=aiIntent(s).v,h=G.hands[s];return[v,"再要一張爆掉的機率 "+pc(bustP(h))+(v==="hit"?"，值得再要":"，停牌比較穩")]},
+ bjl(){return["B10","莊贏 45.9%、閒 44.6%、和 9.5%；押莊最不吃虧，和局最虧"]},
+ dhs(s,L){const p1=f=>G.oneCalled||f===0?1/6:1/3,ow=f=>G.hands[s].filter(x=>x===f||(!G.oneCalled&&f!==0&&x===0)).length,C=(n,k)=>{let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return r},
+   T=(n,f)=>{const q=n-ow(f),p=p1(f);if(q<=0)return 1;let r=0;for(let k=q;k<=15;k++)r+=C(15,k)*p**k*(1-p)**(15-k);return r};
+  let b=null,bv=-1;bidOpts().forEach(([n,f])=>{const v=T(n,f)-n*.002;if(v>bv){bv=v;b=[n,f]}});if(G.bid){const t=T(G.bid[0],G.bid[1]);if(!b||1-t>bv)return["open","他喊的成立機率只有 "+pc(t)+"，開！"]}
+  return b?["b"+b[0]+"_"+b[1],"成立機率約 "+pc(T(b[0],b[1]))+"，你手上有 "+ow(b[1])+" 個"]:null},
+ cgp(s,L){return[L[L.length>>1].v,"牌都蓋著，每張抽到鬼牌的機率一樣"]},
+ xzb(s,L){return G.slap&&L.some(o=>o.v==="slap"&&!o.dis)?["slap","點數和喊的一樣，快拍！"]:L.some(o=>o.v==="flip"&&!o.dis)?["flip","輪到你翻牌"]:null},
+ pj(s){if(G.phase==="bet")return["b10","還沒看到牌，小注就好"];return[aiIntent(s).v,"前後兩道實力最平均的分法"]},
+ sbz(s){return G.phase==="bet"?["b10","還沒擲骰，全憑運氣，小注就好"]:["r","擲骰"]},
+ ddz(s){const v=aiIntent(s).v;return[v,+v?"大牌和炸彈夠多，可以搶":"大牌不夠多，先不搶"]},wk(s){const v=aiIntent(s).v;return[v,+v?"大牌和炸彈夠多，可以搶":"大牌不夠多，先不搶"]},sdy(s){const v=aiIntent(s).v;return[v,+v?"大牌和長門夠多，可以搶":"大牌不夠多，先不搶"]},
+ sj(s){const v=aiIntent(s).v;return[v,v==="no"?"主牌還不夠多，先不亮":"這門主牌最多"]},bsf(s){const v=aiIntent(s).v;return[v,v==="no"?"主牌還不夠多，先不亮":"這門主牌最多"]},
+ spd(s){return[aiIntent(s).v,"依手上大牌和黑桃估算能贏的墩數"]},
+ ssz(s){return[aiIntent(s).v,"三道總分最高的排法"]},
+ gin(s){const v=aiIntent(s).v;return[v,v==="stock"?"棄牌堆那張幫不上忙，摸牌庫":v==="disc"?"這張能湊成組合":"散牌夠少，可以敲牌"]},
+ phz(s){const v=aiIntent(s).v;return[v,v==="hu"?"可以胡，直接胡":v==="pass"?"吃碰後手牌反而變差":"這樣組合最好"]},
+ ssp(s){const v=aiIntent(s).v;return[v,v==="hu"?"可以胡，直接胡":v==="pass"?"吃碰後手牌反而變差":"這樣組合最好"]}
+};X.th=X.sh=X.poker;X.nn=X.sg=X.ebg=X.bank;
+/* ---- 取得建議 ---- */
+let C={k:"",r:null};
+function advise(){const s=me(),k=ask(),K=sig();if(C.k===K)return C.r;let r=null;
+ try{r=seeded(K,()=>{
+  if(k&&k.opts&&k.opts.length){const L=k.opts.filter(o=>!o.dis);if(!L.length)return null;let a=null;if(X[kit])try{a=X[kit](s,k.opts)}catch(e){}
+   let o=a&&L.find(q=>String(q.v)===String(a[0])),w=o?a[1]:"";if(!o){let i=null;try{i=aiIntent(s)}catch(e){}if(i&&i.a==="sp")o=L.find(q=>String(q.v)===String(i.v))}
+   if(!o&&L.length===1&&kit!=="xzb")o=L[0];if(!o&&kit==="xzb")return null;return o?{v:o.v,t:o.t,w}:null}
+  let i=null;try{i=aiIntent(s)}catch(e){}
+  if(i&&i.a==="play"&&i.cards&&i.cards.length)return{cards:i.cards};if(i&&i.a==="pass")return{pass:1};
+  if(i&&i.a==="sp"&&kit==="gin"&&/^k/.test(i.v)){const q=knockOpts(s).find(o=>o.v===i.v);return q?{v:q.v,t:q.t,w:"散牌夠少，可以敲牌"}:null}
+  return null})}catch(e){}
+ C={k:K,r};return r}
+if(typeof hintList==="function"){const H0=hintList;hintList=function(s){const k=ask();if(k&&k.opts&&k.opts.length){const a=advise();return a&&a.v!=null?[a.v]:H0(s)}
+  let r=[];try{r=H0(s)||[]}catch(e){}if(!r.length&&!/^(bsb|bowl|baseball|bowling)/.test(kit)&&typeof aiIntent==="function"){const a=advise();if(a)r=a.cards?[a.cards]:a.pass?["pass"]:a.v!=null?[a.v]:[]}return r}}
+/* ---- 一行說明 ---- */
+const st=document.createElement("style");st.textContent="#advLine{position:absolute;left:4px;right:4px;top:3px;z-index:6;text-align:center;font:800 13px/1.3 system-ui,'Noto Sans TC',sans-serif;color:#ffe14d;pointer-events:none;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000,0 0 5px #000}#advLine small{font-size:12px;font-weight:700;color:#fff}#advLine:empty{display:none}#advLine span{display:inline-block;padding:1px 9px;border-radius:9px;background:rgba(17,75,46,.94)}";document.head.appendChild(st);
+const el=document.createElement("div");el.id="advLine";const bw=$$("boardWrap");if(getComputedStyle(bw).position==="static")bw.style.position="relative";bw.appendChild(el);
+const esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
+const comboT=c=>{try{return typeof comboName==="function"&&typeof combo==="function"&&comboName(combo(c))||""}catch(e){return""}};
+const namesT=c=>{try{const t=c.map(x=>typeof cardName==="function"?cardName(x):null);return t.every(x=>typeof x==="string"&&x&&x.length<6)?t.join(" "):""}catch(e){return""}};
+function line(){let h="";if(HINT.on&&!G.over&&act()){const k=ask();{const a=k&&k.opts&&k.opts.length?advise():null;
+   if(a&&a.t&&k.opts.length===1&&kit!=="xzb");else if(a&&a.t)h="AI 建議："+esc(kit==="spd"&&/^\d+$/.test(a.t)?"叫 "+a.t+" 墩":String(a.t).replace(/^建議(\d)：/,"第 $1 種 "))+(a.w?" <small>"+esc(a.w)+"</small>":"");
+   else if(typeof HITS!=="undefined"&&HITS.some(q=>q.k==="hint"));else{const q=HINT.pts&&HINT.pts[0];if(q==="pass")h="AI 建議："+esc(typeof PASS_WORD!=="undefined"?PASS_WORD:"過")+" <small>這手不出比較好</small>";else if(G.phase==="bid"&&typeof callName==="function"&&typeof q==="number")h="AI 建議："+esc(q>=0?"叫 "+callName(q):callName(q))+" <small>依牌點和牌型判斷</small>";
+    else if(typeof q==="number"&&typeof cardName==="function"&&G.hands&&G.hands.some(x=>Array.isArray(x)&&x.includes(q)))h="AI 建議：出 "+esc(cardName(q))+" <small>已幫你選好</small>";
+    else if(Array.isArray(q)&&q.length&&G.hands){const n=q.length<=3?namesT(q):comboT(q);h="AI 建議："+(n?"出 "+esc(n):"出 "+q.length+" 張")+" <small>已幫你選好，按「出牌」即可</small>"}}}}
+ if(el._h!==h){el.innerHTML=h?"<span>"+h+"</span>":"";el._h=h}if(h)place()}
+/* 放在選項按鈕（或建議牌）正上方，不壓到名牌和牌 */
+function place(){try{const A=HITS.filter(q=>q.k==="ask"),N=HITS.filter(q=>q.k==="hint"),Q=A.length?A:N.length?N:HITS.filter(q=>q.k==="card");if(!Q.length)return;const cvs=bw.querySelector("canvas"),cr=cvs.getBoundingClientRect(),br=bw.getBoundingClientRect(),y0=Math.min(...Q.map(q=>q.y)),x0=Math.min(...Q.map(q=>q.x)),x1=Math.max(...Q.map(q=>q.x+q.w)),cx=cr.left-br.left+(x0+x1)/2,W=2*Math.min(cx,br.width-cx)-6,p=Math.round(br.bottom-cr.top-y0+(A.length&&(ask()||{}).title?22:A.length||N.length?5:22))+"|"+Math.round(cx)+"|"+Math.round(W);
+ if(el._p!==p){el._p=p;const[b,c,w]=p.split("|");el.style.cssText="top:auto;right:auto;bottom:"+b+"px;left:"+c+"px;width:"+w+"px;transform:translateX(-50%)"}}catch(e){}}
+/* 決定換了就重算（有些步驟不會讓步數增加） */
+if(typeof hintMaybe==="function"){const M0=hintMaybe;let last="";hintMaybe=function(){if(HINT.on&&!G.over&&act()){const K=sig();if(K!==last){last=K;if(ask())HINT.mv=-1}}else if(!HINT.on)last="";
+  const r=M0.apply(this,arguments);
+  if(HINT.on&&!G.over&&act()&&HINT.mv!==G.moveNo&&typeof hintList==="function"&&ask()){HINT.mv=G.moveNo;HINT.pts=hintList(me());draw();try{updPlayBtn()}catch(e){}}
+  line();return r}}
+setInterval(line,400);
+/* 拱豬亮牌視窗：附上建議 */
+if(typeof openExpose==="function"&&typeof aiExpose==="function"){const O0=openExpose;openExpose=function(){const r=O0.apply(this,arguments),m=$$("msg"),x=m&&m.querySelector(".ex");if(x&&!m.classList.contains("hidden")){const L=seeded("ex"+mine(),()=>aiExpose(me())),d=document.createElement("div");d.style.cssText="margin:8px 0 2px;color:#ffe14d;font-weight:800;font-size:14px";d.textContent="AI 建議："+(L.length?"亮 "+L.map(c=>cardName(c)).join("、")+"（這門牌夠長，守得住）":"不亮（牌型守不住，亮了風險大）");x.after(d)}return r}}
+/* 軍棋佈陣：按 AI 提示換一組 AI 佈陣 */
+if(typeof autoSetup==="function"&&typeof canSetupNow==="function"){const b=$$("bHint"),o0=b.onclick;b.onclick=function(e){if(canSetupNow()){MYSET=autoSetup(typeof mySeatJ==="function"?mySeatJ():mySeat());try{SSEL=-1}catch(_){}draw();toast("已換上 AI 建議的佈陣，再按一次可換別組",1400);return}return o0&&o0.call(this,e)}}
+})();
+</script></body>
 </html>
