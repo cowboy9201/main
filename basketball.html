@@ -157,7 +157,7 @@ table.stats td:first-child{text-align:left;font-weight:700}
 #btns{grid-template-columns:repeat(2,64px);gap:4px}#btns button{width:64px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}#btns button span{font-size:11px;line-height:1;margin-top:-1px}
 #scoreBug .l2{font-size:.82em;line-height:1.2}#scoreBug .sc{display:inline-block;min-width:1.9em;text-align:center;background:#0a0b0e;color:#ff4a3a;border-radius:4px;font-weight:900;font-variant-numeric:tabular-nums}#scoreBug .sc:empty{display:none}#scoreBug .sc.r{background:#ff2a1c;color:#fff}#scoreBug .fo{color:#d7dcec;font-size:.86em;font-weight:700}#scoreBug .pos{display:inline-block;width:0;height:0;border:5px solid transparent;border-left-color:#ffd23f;border-right-width:0;margin:0 4px}
 #scoreBug:not(.dock){bottom:auto;top:2px;max-width:70%}
-#banner{top:13%}.keyLg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0;font-size:13px;font-weight:700}.keyLg i{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#232a45;align-items:center;justify-content:center;margin-right:4px;vertical-align:middle}.keyLg span{display:inline-flex;align-items:center}
+#banner{top:13%;width:max-content;max-width:94%;white-space:normal}#banner small{white-space:normal}#cbs{left:112px;right:148px}@media (orientation:landscape) and (max-height:540px){#cbs{left:100px;right:128px}}.keyLg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0;font-size:13px;font-weight:700}.keyLg i{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#232a45;align-items:center;justify-content:center;margin-right:4px;vertical-align:middle}.keyLg span{display:inline-flex;align-items:center}
 table.box{font-size:12px;white-space:nowrap}table.box td,table.box th{padding:3px 5px}.prow .pos{width:22px}
 @media (orientation:landscape) and (max-height:540px){#btns{grid-template-columns:repeat(2,56px)}#btns button{width:56px;height:56px}}
 </style></head>
@@ -187,6 +187,7 @@ table.box{font-size:12px;white-space:nowrap}table.box td,table.box th{padding:3p
    <button id="viewBtn"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V4h7M21 4h7v7M28 21v7h-7M11 28H4v-7M5 5l7 7M27 5l-7 7M27 27l-7-7M5 27l7-7"/></svg><span><i></i><i></i><i></i><i></i></span></button>
    <div id="miniStats"></div>
    <div id="banner"></div>
+   <div id="goalTxt"></div>
    <div id="pauseWm">暫停中</div>
    <div id="joy"><div id="joyKnob"></div></div>
    <div id="btns">
@@ -195,6 +196,7 @@ table.box{font-size:12px;white-space:nowrap}table.box td,table.box th{padding:3p
     <button id="btnSprint"></button>
     <button id="btnTackle"></button>
    </div>
+   <div id="cbs"></div>
    <div id="netLine"></div>
    <div id="status">按「快速開賽」直接玩</div>
    <div class="sheet on" id="setupSheet"><div class="card" id="setupCard"></div></div>
@@ -295,6 +297,7 @@ function playEv(e){
  if(t==="dunk"){FX.net[Math.sign(e.x)]=n;FX.shake[Math.sign(e.x)]=n;FX.flash=n;}
  if(t==="rim")FX.shake[e.x]=n-250;
  if(t==="buzzer"||t==="shotbuzz")FX.lamp.t=n;
+ if(t==="score"){const N=e.n||"";GT_={t:n,side:e.side||1,m:e.oop?"空中接力！":e.k==="dunk"?"灌籃！":e.and1?"進算加罰！":e.pts===3?"三分球！":"得分！",s:(e.no?e.no+"號 ":"")+N+" +"+e.pts};}
  if(t==="score"&&(e.pts===3||e.k==="dunk"))FX.flash=n;
  if(t==="end"){FX.flash=n;FX.conf=n;}
  A(t,e);
@@ -512,10 +515,12 @@ function lift(p){const A=AT[p.act];if(!(p.actT>0)||!A||!A.h)return 0;const u=(ac
 const teamOf=s=>S.teams[s-1],plOf=o=>o&&S.teams[o.seat-1]?S.teams[o.seat-1].players[o.idx]:null;
 const hoopOf=s=>({x:dirSign(s)*RX,y:0}); /* 該隊進攻的籃框 */
 const isThree=(x,y,ds)=>{const u=x*ds;if(u<0)return true;return Math.abs(y)>=6.6||Math.hypot(u-RX,y)>=6.75;};
+/* 梯形禁區在 u（距中線）處的半寬 */
+const keyW=u=>1.8+clamp((u-8.2)/5.8,0,1)*1.2;
 const reach=p=>p.cm/100*1.31;
 const ease=(a,b,k)=>a+(b-a)*k;
 function startMatch(){
- const c=S.setup;S.teams=[makeTeam(1,c.t1),makeTeam(2,c.t2)];S.ql=c.len*60;S.q=1;S.clock=S.ql;S.shot=24;S.prog=0;S.t=0;S.events=[];S.score=[];S.winner=0;S.paused=false;window.PAUSED=false;S.subQ=[];S.walk=[];S.arrow=0;S.fx=0;S.slow=0;S.run={s:0,n:0};
+ const c=S.setup;S.teams=[makeTeam(1,c.t1),makeTeam(2,c.t2)];S.ql=c.len*60;S.q=1;S.clock=S.ql;S.shot=24;S.prog=0;S.t=0;S.events=[];S.score=[];S.winner=0;S.paused=false;window.PAUSED=false;S.subQ=[];S.walk=[];S.cb=null;S.foul=null;S.arrow=0;S.fx=0;S.slow=0;S.run={s:0,n:0};
  S.of={1:{t:0},2:{t:0}};S.mem={};S.sk=600/S.ql;
  S.teams.forEach((t,i)=>t.players.forEach((p,k)=>{p.x=dirSign(i+1)*-(5+k*1.1);p.y=(k-2)*2;}));
  setTip();banner("開賽！",S.teams[0].name+" vs "+S.teams[1].name+"｜每節 "+c.len+" 分鐘",2.6);emitEv("start");addEvent("比賽開始");hostSync();
@@ -604,7 +609,7 @@ function releaseShot(seat,idx,p){
  T.stats.fga++;p.fga++;if(three){T.stats.tpa++;p.tpa++;}S.shotBy={seat,idx};
  let tq=0;if(!seatIsAI(seat)){const c=s.q;tq=s.k!=="shot"?.04:c==null||c<.2?0:Math.abs(c-.72)<.075?.16:Math.abs(c-.72)<.17?.05:-.10;s.g=s.k==="shot"&&c!=null&&c>=.2?(Math.abs(c-.72)<.075?1:Math.abs(c-.72)<.17?0:-1):0;if(MODE==="ai")tq+=[.07,.02,0][["easy","normal","hard"].indexOf(S.setup.diff)]||0;}
  else tq=K.sh||0;
- let pm=s.k==="dunk"?.95:s.k==="layup"?.66+p.ins*.16:shotBase(p,d,three);
+ let pm=(s.oq||0)+(p.cbT>S.t&&!s.oop?p.cbB:0)+(s.k==="dunk"?.95:s.k==="layup"?.66+p.ins*.16:shotBase(p,d,three));
  pm+=tq+(1-C.c>.98?s.k==="shot"?.045:.12:0)-C.c*(s.k==="dunk"?.13:s.k==="layup"?.20:.14)-(1-p.stam)*.07-(s.k==="shot"&&s.mv>3.2?.05:0);
  /* 封阻 */
  if(C.who>=0){const q=teamOf(3-seat).players[C.who],dd=dist2(p.x,p.y,q.x,q.y);
@@ -614,7 +619,7 @@ function releaseShot(seat,idx,p){
   const pf=q.act==="contest"&&q.actT>0?(dd<.62?.22:dd<.85?.10:.02):dd<.6?.07:0;
   if(Math.random()<pf*(s.k==="shot"?.6:1.15)){s.foul={seat:3-seat,idx:C.who};if(s.k==="shot")pm-=.22;else pm-=.16;}}
  const made=Math.random()<clamp(pm,.02,.985);
- b.sh={seat,idx,pts,made,three,k:s.k,foul:s.foul||null,t:0,n:0,in:0,as:S.lastPass&&S.lastPass.seat===seat&&S.lastPass.to===idx&&S.t-S.lastPass.t<4?S.lastPass.idx:-1};
+ b.sh={seat,idx,pts,made,three,k:s.k,oop:s.oop||0,foul:s.foul||null,t:0,n:0,in:0,as:S.lastPass&&S.lastPass.seat===seat&&S.lastPass.to===idx&&S.t-S.lastPass.t<4?S.lastPass.idx:-1};
  if(s.foul)emitEv("whistle1");
  if(s.k==="dunk"&&made){b.x=h.x;b.y=0;b.z=RZ+.05;b.st="shot";b.sh.T=.02;b.sh.x1=h.x;b.sh.y1=0;b.vx=b.vy=0;b.vz=-4;S.slow=.5;emitEv("dunk",{seat,x:h.x});return;}
  let ox=0,oy=0;if(!made){const a=Math.random()<.68?(Math.atan2(h.y-b.y,h.x-b.x)+(Math.random()<.55?0:Math.PI)+rnd(-.5,.5)):rnd(0,6.28);b.sh.ma=a;ox=Math.cos(a)*.23;oy=Math.sin(a)*.23;if(C.c>.75&&Math.random()<.12&&s.k==="shot"){ox=Math.cos(a)*.62;oy=Math.sin(a)*.62;b.sh.air=1;}}
@@ -639,8 +644,8 @@ function goalIn(s){
  if(s.as>=0&&T.players[s.as]&&s.as!==s.idx){T.players[s.as].ast++;T.stats.ast++;}
  S.run=S.run.s===s.seat?{s:s.seat,n:S.run.n+s.pts}:{s:s.seat,n:s.pts};
  const N=p?p.name:"";S.score.push({seat:s.seat,no:p?p.no:0,name:N,pts:s.pts,q:S.q,c:Math.ceil(S.clock)});if(S.score.length>300)S.score.shift();
- addEvent(N+(s.k==="dunk"?" 灌籃":s.k==="layup"?" 上籃":s.three?" 三分球":" 投籃")+"得 "+s.pts+" 分（"+S.teams[0].score+"-"+S.teams[1].score+"）");
- emitEv("score",{seat:s.seat,pts:s.pts,k:s.k});if(s.k==="dunk")banner("灌籃！",N,1.5);else if(s.three)banner("三分球！",N,1.4);else if(s.foul)banner("進算加罰！",N,1.5);
+ addEvent(N+(s.oop?" 空中接力":s.k==="dunk"?" 灌籃":s.k==="layup"?" 上籃":s.three?" 三分球":" 投籃")+"得 "+s.pts+" 分（"+S.teams[0].score+"-"+S.teams[1].score+"）");
+ emitEv("score",{seat:s.seat,idx:s.idx,no:p?p.no:0,n:N,pts:s.pts,k:s.k,oop:s.oop||0,and1:!!s.foul,side:Math.sign(s.x1)});if(s.oop)banner("空中接力！",N,1.6);else if(s.k==="dunk")banner("灌籃！",N,1.5);else if(s.three)banner("三分球！",N,1.4);else if(s.foul)banner("進算加罰！",N,1.5);
  if(p&&(s.k==="dunk"||s.foul||s.three&&Math.random()<.5)&&p.actT<=.35)p.cel=S.t+.35;
  S.lastBig=s.k==="dunk"||s.three?s.seat:S.lastBig;S.lastScore=s.seat;shotOver(s,true);
 }
@@ -709,9 +714,10 @@ function tickLoose(dt){
 function outOf(){const b=S.ball,o=3-(b.last||1);S.shotBy=null;S.air=0;const bx=Math.abs(b.x)>CL;emitEv("whistle1");if(b.last&&S.pos===b.last&&b.st==="loose"&&!b.rb)teamOf(b.last).stats.to++;setDead(bx?"base":"side",o,clamp(b.x,-14.3,14.3),bx?clamp(Math.sign(b.y||1)*Math.max(3,Math.abs(b.y)),-6.5,6.5):Math.sign(b.y)*7.75,{why:"出界"});banner("出界",teamOf(o).name+" 發球",1.1);}
 /* ---------- 犯規、違例、死球 ---------- */
 function callFoul(ds,di,os,oi,shots,why,off){
- const T=teamOf(ds),p=T.players[di];p.pf++;T.fouls++;T.stats.pf++;emitEv("foul",{seat:ds});act(p,"up",1.1);p.vx=p.vy=0;
+ const T=teamOf(ds),p=T.players[di];p.pf++;T.fouls++;T.stats.pf++;emitEv("foul",{seat:ds,idx:di});act(p,"up",1.1);p.vx=p.vy=0;
  const bonus=!off&&T.fouls>4,n=shots||(bonus?2:0);S.slow=0;
  addEvent(p.name+" "+why+"（個人 "+p.pf+"、全隊 "+T.fouls+"）");banner(why,p.name+"　個人 "+p.pf+" 次・全隊 "+T.fouls+" 次"+(n?"　罰 "+n+" 球":""),2);
+ {const v=teamOf(os).players[oi];S.foul={t:2.6,n:why,who:T.name+" "+p.no+" "+p.name+"（第 "+p.pf+" 次"+(p.pf>=5?"，離場":"")+"）",vic:v?teamOf(os).name+" "+v.no+" "+v.name:"",pen:n?"罰球 "+n+" 次":"對方界外發球",kick:"全隊本節 "+T.fouls+" 次"+(bonus?"，加罰狀態":""),out:p.pf>=5};}
  refSig("up",1.6);if(p.pf>=5){addEvent(p.name+" 五次犯規離場");foulOut(ds,di);}
  if(off){teamOf(ds).stats.to++;setDead("side",os,0,0,{near:1});return;}
  if(n)setFT(os,oi,n);else{setDead("side",os,0,0,{near:1});if(S.pos===os)S.shot=Math.max(S.shot,14);}
@@ -720,7 +726,7 @@ function foulOut(seat,idx){const T=teamOf(seat),out=T.players[idx],c=T.bench.fil
 function violation(seat,why){emitEv("whistle1");teamOf(seat).stats.to++;banner(why,teamOf(3-seat).name+" 發球",1.5);addEvent(teamOf(seat).name+" "+why);refSig("point",1.4);const b=S.ball;setDead("side",3-seat,b.x,0,{near:1});}
 function setDead(type,team,x,y,o){
  o=o||{};const b=S.ball;if(o.near){x=clamp(b.x,-12.5,12.5);y=(b.y>=0?1:-1)*7.75;type="side";if(S.phase==="ft"||o.x!=null)x=o.x;}
- S.phase="dead";S.ft=null;S.pos=team;if(!o.keep&&(o.score||S.shotTeam!==team))S.shot=24;S.shotTeam=team;S.fc=0;S.bcT=0;S.of[team]={t:0,set:0};
+ S.phase="dead";S.cb=null;S.ft=null;S.pos=team;if(!o.keep&&(o.score||S.shotTeam!==team))S.shot=24;S.shotTeam=team;S.fc=0;S.bcT=0;S.of[team]={t:0,set:0};
  S.teams.forEach(t=>t.players.forEach(p=>{p.sh=null;p.pp=null;p.scr=0;}));
  const T=teamOf(team);let ix=0,bd=99;T.players.forEach((p,i)=>{const d=dist2(p.x,p.y,x,y)+(o.score?(i<2?3:0)-(p.cm-190)*.03:0);if(d<bd){bd=d;ix=i;}});
  S.dead={type,team,x,y,t:0,idx:ix,st:0,score:!!o.score,run:o.score&&!(S.q>=4&&S.clock<=120),why:o.why||""};b.owner=null;if(!o.score){b.sh=b.ps=null;if(b.st!=="loose")b.st="loose";}
@@ -756,11 +762,11 @@ function deadSpot(seat,i){
 function order(seat,skip,i){let k=0;for(let j=0;j<i;j++)if(j!==skip)k++;return k;}
 /* ---------- 罰球 ---------- */
 function setFT(seat,idx,n){const ds=dirSign(seat);S.phase="ft";S.dead=null;S.ft={seat,idx,n,k:0,t:0,st:0,x:ds*8.2,ds,m:null};S.ball=Object.assign(newBall(),{x:S.ball.x,y:S.ball.y,z:.3,last:seat});S.pos=seat;S.shot=14;autoSubs();if(S.subQ.length)runSubs();}
-function ftSpot(seat,i){const F=S.ft,ds=F.ds;if(seat===F.seat){if(i===F.idx)return{x:ds*8.0,y:0};const k=order(seat,F.idx,i);return[{x:ds*10.35,y:2.75},{x:ds*10.35,y:-2.75},{x:ds*3.2,y:3.2},{x:ds*3.2,y:-3.2}][k];}
- const b=[0,1,2,3,4].sort((a,c)=>teamOf(seat).players[c].cm-teamOf(seat).players[a].cm).indexOf(i);return[{x:ds*11.45,y:2.75},{x:ds*11.45,y:-2.75},{x:ds*9.3,y:2.75},{x:ds*6.4,y:1.6},{x:ds*4.6,y:-1.2}][b];}
+function ftSpot(seat,i){const F=S.ft,ds=F.ds;if(seat===F.seat){if(i===F.idx)return{x:ds*8.0,y:0};const k=order(seat,F.idx,i);return[{x:ds*10.35,y:keyW(10.35)+.32},{x:ds*10.35,y:-keyW(10.35)-.32},{x:ds*3.2,y:3.2},{x:ds*3.2,y:-3.2}][k];}
+ const b=[0,1,2,3,4].sort((a,c)=>teamOf(seat).players[c].cm-teamOf(seat).players[a].cm).indexOf(i);return[{x:ds*11.45,y:keyW(11.45)+.32},{x:ds*11.45,y:-keyW(11.45)-.32},{x:ds*9.3,y:keyW(9.3)+.32},{x:ds*6.4,y:1.6},{x:ds*4.6,y:-1.2}][b];}
 function tickFT(dt){
  const F=S.ft,b=S.ball,p=teamOf(F.seat).players[F.idx];F.t+=dt;let ok=1;
- S.teams.forEach((t,k)=>t.players.forEach((q,i)=>{if(q.wk){ok=0;return;}const s=ftSpot(k+1,i);if(q===p&&F.st>=2)return;const d=goTo(q,s.x,s.y,3.4,dt,dist2(q.x,q.y,s.x,s.y)<.4?Math.atan2(q===p?0:-Math.sign(q.y)*(Math.abs(s.y)>2.5?1:.001),q===p?F.ds:Math.abs(s.y)>2.5?.35*F.ds:F.ds):null);if(d>.5)ok=0;}));
+ S.teams.forEach((t,k)=>t.players.forEach((q,i)=>{if(q.wk){ok=0;return;}const s=ftSpot(k+1,i);if(q===p&&F.st>=2)return;const d=goTo(q,s.x,s.y,3.4,dt,dist2(q.x,q.y,s.x,s.y)<.4?Math.atan2(q===p?0:-Math.sign(q.y)*((Math.abs(s.x)>9&&Math.abs(s.y)>1.5)?1:.001),q===p?F.ds:(Math.abs(s.x)>9&&Math.abs(s.y)>1.5)?.35*F.ds:F.ds):null);if(d>.5)ok=0;}));
  if(F.st===0){b.x=ease(b.x,F.ds*9.2,dt*3);b.y=ease(b.y,.6,dt*3);b.z=1.1;b.st="ref";if((ok&&F.t>1.6)||F.t>9){F.st=1;F.t=0;b.owner={seat:F.seat,idx:F.idx};b.st="held";p.hold=0;p.x=F.ds*8.0;p.y=0;p.vx=p.vy=0;p.dir=F.ds>0?0:Math.PI;emitEv("whistle1");S.sel[F.seat]=F.idx;INPUT[F.seat].act=null;banner("罰球 "+(F.k+1)+"／"+F.n,p.name,1.4);}}
  else if(F.st===1){p.vx=p.vy=0;p.dir=F.ds>0?0:Math.PI;const ai=seatIsAI(F.seat),I=INPUT[F.seat];if(ai?F.t>1.7:(I.act&&I.act.a==="shoot")||F.t>9){if(I.act)I.act=null;act(p,"shot");p.jh=.06;p.sh={k:"shot",q:null,x0:p.x,y0:p.y};F.st=2;}else if(!ai)I.act=null;}
  else if(F.st===2){p.vx=p.vy=0;if(actQ(p)>=AT.shot.rel){F.st=3;F.t=0;let k=.50+p.tp*.34+(p.pos==="C"?-.04:0);const c=p.sh.q;if(!seatIsAI(F.seat)&&c!=null&&c>.2)k+=Math.abs(c-.72)<.075?.22:Math.abs(c-.72)<.17?.05:-.22;F.g=c==null?0:Math.abs(c-.72)<.075?1:0;F.m=Math.random()<clamp(k,.2,.98);const hs=p.cm/181,h=F.ds*RX;b.owner=null;b.x=p.x+F.ds*.36*hs;b.y=0;b.z=2.12*hs;const a=rnd(-.6,.6)+(Math.random()<.5?0:Math.PI);F.a=a;const tx=h+(F.m?0:Math.cos(a)*.23),ty=F.m?0:Math.sin(a)*.23,T=1.0;b.vx=(tx-b.x)/T;b.vy=ty/T;b.vz=(RZ-b.z+.5*G*T*T)/T;b.st="ftair";F.T=T;const t=teamOf(F.seat);t.stats.fta++;p.fta++;emitEv("shoot");}}
@@ -827,12 +833,12 @@ function tickRules(dt){
   else if(u<-.12&&p.hold<=0){violation(seat,"回場違例");return;}
   if(!(p.inb>S.t-1)&&(Math.abs(p.x)>CL||Math.abs(p.y)>CW)&&!isShot(p)){b.last=seat;b.x=p.x;b.y=p.y;b.st="loose";b.rb=0;outOf();p.to++;return;}
   /* 三秒區 */
-  if(S.fc&&!isShot(p))teamOf(seat).players.forEach(q=>{const w=(q.x*ds>8.2&&Math.abs(q.y)<2.45);q.key=w?(q.key||0)+dt:0;if(q.key>(seatIsAI(seat)?4.6:3.3)&&!(q===p&&p.x*ds>10)){q.key=0;S.k3=q;}});if(S.k3){const q=S.k3;S.k3=null;b.x=q.x;b.y=q.y;violation(seat,"3 秒違例");}
+  if(S.fc&&!isShot(p))teamOf(seat).players.forEach(q=>{const w=(q.x*ds>8.2&&Math.abs(q.y)<keyW(q.x*ds));q.key=w?(q.key||0)+dt:0;if(q.key>(seatIsAI(seat)?4.6:3.3)&&!(q===p&&p.x*ds>10)){q.key=0;S.k3=q;}});if(S.k3){const q=S.k3;S.k3=null;b.x=q.x;b.y=q.y;violation(seat,"3 秒違例");}
  }
 }
 /* ---------- 主迴圈 ---------- */
 function simTick(dt){
- if(S.paused||S.phase==="setup")return;S.t=(S.t||0)+dt;if(S.msgT>0)S.msgT-=dt;
+ if(S.paused||S.phase==="setup")return;S.t=(S.t||0)+dt;if(S.msgT>0)S.msgT-=dt;if(S.foul&&(S.foul.t-=dt)<=0)S.foul=null;
  if(S.phase==="over"){S.over+=dt;S.teams.forEach((t,k)=>t.players.forEach((p,i)=>{steer(p,0,0,dt);if(!(p.actT>0)&&S.over<14)act(p,k+1===S.winner?["cheer","fist","clap"][i%3]:["head","clap"][i%2],rnd(1.5,3));}));integrate(dt);tickLoose0b(dt);tickRefs(dt);return;}
  if(S.slow>0){S.slow-=dt;dt*=.42;}
  S.teams.forEach((t,k)=>{t.players.forEach(p=>{p.stam=clamp(p.stam-(p.spd>6?.0052:p.spd>3.5?.0020:.0004)*dt*S.sk+(p.spd<1.2?.0022*dt*S.sk:0),0,1);if(S.phase==="play")p.sec+=dt;});t.bench.forEach(p=>p.stam=Math.min(1,p.stam+.0036*dt*S.sk));});
@@ -849,7 +855,8 @@ function simTick(dt){
    if(isShot(p))tickShot(o.seat,o.idx,p,dt);
    else if(p.pp&&p.act==="pass"&&actQ(p)>.42){const to=p.pp.to;p.pp=null;launchPass(o,to);emitEv("pass");}
    else if(MOVES.includes(p.act)&&p.actT>0){const q=actQ(p),k=q<.8?1:.6;p.vx=ease(p.vx,p.mvx*k,Math.min(1,dt*14));p.vy=ease(p.vy,p.mvy*k,Math.min(1,dt*14));}}
-  else if(b.st==="shot")tickBallShot(dt);else if(b.st==="pass")tickBallPass(dt);else tickLoose(dt);
+  else if(b.st==="shot")tickBallShot(dt);else if(b.st==="pass")tickBallPass(dt);else if(b.st==="oop")tickOop(dt);else tickLoose(dt);
+  coopTick(dt);
   if(S.phase==="play")tickRules(dt);
  }
  integrate(dt);tickRefs(dt);
@@ -870,13 +877,15 @@ function controlTeam(seat,dt){
  /* 真人選人 */
  if(!ai){let s=S.sel[seat];if(o&&o.seat===seat)s=o.idx;else if(b.st==="pass"&&b.ps.seat===seat)s=b.ps.to;
   if(I.act&&I.act.a==="switch"){I.act=null;const L=T.players.map((p,i)=>[dist2(p.x,p.y,b.x,b.y),i]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]).filter(i=>i!==s);s=L[0];S.swT=S.t;}
-  else if(!(o&&o.seat===seat)&&b.st!=="pass"&&S.t-(S.swT||-9)>1.6){let bi=s,bd=dist2(T.players[s].x,T.players[s].y,b.x,b.y)-(b.st==="loose"||b.st==="shot"?.6:1.6);if(T.players[s].actT<=0)T.players.forEach((p,i)=>{const d=dist2(p.x,p.y,b.x,b.y);if(d<bd){bd=d;bi=i;}});s=bi;}
+  else if(!(o&&o.seat===seat)&&b.st!=="pass"&&S.t-(S.swT||-9)>5){let bi=s,bd=dist2(T.players[s].x,T.players[s].y,b.x,b.y)-(b.st==="loose"||b.st==="shot"?.6:1.6);if(T.players[s].actT<=0)T.players.forEach((p,i)=>{const d=dist2(p.x,p.y,b.x,b.y);if(d<bd){bd=d;bi=i;}});s=bi;}
+  if(seat===1&&S.cb)s=S.cb.k===0?S.cb.b:S.cb.k===1?(S.cb.st==="feed"?S.cb.b:S.cb.a):S.cb.a;
   S.sel[seat]=s;}
  const land=b.st==="loose"||b.st==="shot"?landing():null;
  const cr=land?T.players.map((p,i)=>[dist2(p.x,p.y,land.x,land.y)-p.rb*.7,i]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]):null;
  const F=S.of[seat];F.t=(F.t||0)+dt;
  T.players.forEach((p,i)=>{
-  p.scr=0;if(p.stun>0||p.act==="fall"&&p.actT>0){steer(p,0,0,dt);return;}
+  p.scr=0;p.st=0;if(p.stun>0||p.act==="fall"&&p.actT>0){steer(p,0,0,dt);return;}
+  if(seat===1&&S.cb&&cbDrive(i,p,dt))return;
   if(!ai&&i===S.sel[seat]){userCtl(seat,i,p,dt,land);return;}
   if(hasBall(p)){handler(seat,i,p,dt);return;}
   if(b.st==="pass"&&b.ps.seat===seat&&b.ps.to===i){const L=b.ps.T-b.ps.t,tx=b.x+b.vx*L,ty=b.y+b.vy*L;goTo(p,tx,ty,vmax(p,seat,1),dt,Math.atan2(b.y-p.y,b.x-p.x));return;}
@@ -944,6 +953,7 @@ function handler(seat,i,p,dt){
  /* 節末最後一擊 */
  const left=Math.min(S.shot,S.clock);
  if(F.th<=0){F.th=rnd(.16,.38);
+  if(seat===1&&MODE==="ai"&&S.auto[1]&&!S.cb&&S.t-(S.own||0)>.5&&apTry())return;
   const three=isThree(p.x,p.y,ds),C=clamp((2-D.d)/1.4,0,1)*.65,ep=(shotBase(p,d,three)+(C<.02?.03:-.05)-C*.14)*(three?2.36:2),press=left<3?.35:left<6?.70:left<10?.88:left<14?1.0:left<18?1.14:1.33,held=S.t-(S.own||0);
   const rimD=T&&teamOf(3-seat).players.filter(q=>{const a=((q.x-p.x)*(h.x-p.x)+(q.y-p.y)*(h.y-p.y))/d,l=Math.abs((q.x-p.x)*(h.y-p.y)-(q.y-p.y)*(h.x-p.x))/d;return a>.1&&a<d&&l<.85;}).length;
   if(d<2.1||d<3.3&&rimD<=1&&Math.random()<(left>17?.35:.6)){startShot(seat,i);return;}
@@ -962,6 +972,147 @@ function handler(seat,i,p,dt){
  if(S.fc)tx=ds*Math.max(tx*ds,1.0);
  tx=clamp(tx,-13.4,13.4);goTo(p,tx,ty,v,dt);
 }
+
+/* ===== 二人合作（單機）：一名玩家同時操控傳球者（1）與接應者（2）=====
+   S.cb＝進行中的配合 {k:0 空中接力,1 擋拆配合,2 傳切配合, a:傳球者, b:接應者, st:階段, t:剩餘秒數, one:一鍵全自動}
+   三鈕手動配合時起跳與回傳由玩家按；1、2 亮起時直接按「投籃」則全自動；托管時由 AI 代按 */
+const CBN=["空中接力","擋拆配合","傳切配合"],CB_J=.30;
+const cbAuto=()=>S.cb&&(S.cb.one||S.auto[1]);
+const coopCanJam=p=>p.cm>=196||p.at>.72;
+/* 空中接力的接球點：籃框前，灌籃動作舉球到最高的位置 */
+function oopSpot(p){
+ const ds=dirSign(1),hs=p.cm/181,h=hoopOf(1),a=Math.atan2(h.y-p.y,h.x-p.x),L=Math.max(-1.1,Math.min(1.1,ds>0?a:Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)))),f=ds>0?L:L+Math.PI,ux=Math.cos(f),uy=Math.sin(f),jam=coopCanJam(p),k=jam?"dunk":"layup",jh=jam?clamp(3.10-2.06*hs,.42,1.05):.62;
+ const gap=jam?.52*hs:.95,ex=h.x-ux*gap,ey=h.y-uy*gap,q0=.42,u=(q0-AT[k].a)/(AT[k].b-AT[k].a),lf=4*u*(1-u)*jh;
+ return{k,jh,f,ux,uy,ex,ey,q0,lf,cx:ex-ux*.38,cy:ey-uy*.38,z:(jam?2.10:1.75)*hs+lf};
+}
+/* 三種配合各自能不能用、成功率多少（0～1，折算成得分機率） */
+function coopPair(k,ai,bi){
+ const no=w=>({ok:false,why:w}),P=S.teams[0].players,F=S.teams[1].players,a=P[ai],b=P[bi],h=hoopOf(1),ds=dirSign(1),D=dist2(a.x,a.y,b.x,b.y),dh=dist2(b.x,b.y,h.x,h.y),ah=dist2(a.x,a.y,h.x,h.y);
+ if(b.stun>0||b.actT>0)return no("隊友還沒站穩");
+ if(k===0){
+  if(Math.abs(b.x)>BX-.1)return no("隊友在籃板後");if(dh<1)return no("隊友太靠近籃框");if(dh>8.2)return no("隊友離籃框太遠");if(ah<2.6)return no("持球者太靠近籃框");
+  const s=oopSpot(b);let r=9,ln=0;for(const o of F){r=Math.min(r,dist2(o.x,o.y,s.cx,s.cy)+(o.stun>0?1:0));const dx=s.cx-b.x,dy=s.cy-b.y,L=Math.hypot(dx,dy)||1,t=((o.x-b.x)*dx+(o.y-b.y)*dy)/L,w=Math.abs((o.x-b.x)*dy-(o.y-b.y)*dx)/L;if(t>.35&&t<L&&w<.75)ln++;}
+  const e=clamp((s.k==="dunk"?.80:.58)-clamp((2.3-r)/1.8,0,1)*.30-ln*.09-Math.max(0,dh-5)*.04,.05,.95);if(e<.3)return no("籃下被守住");return{ok:true,a:ai,b:bi,e,s,hi:e>=.62};}
+ if(k===1){
+  const n=near(a,2);if(ah<4.2)return no("持球者太靠近籃框");if(D>9)return no("隊友太遠");if(n.d>3.4)return no("沒有人防守你");
+  let c=0;for(const o of F)if(o!==n.p&&dist2(o.x,o.y,h.x,h.y)<2.6)c++;const e=clamp(.60-c*.09-(D>5?.06:0)+(b.cm-200)*.003,.1,.9);return{ok:true,a:ai,b:bi,e,di:n.i,hi:e>=.55&&D<7};}
+ if(D<2.2)return no("兩人太近");if(D>9.5)return no("隊友太遠");if(ah<3.4)return no("持球者太靠近籃框");if(ah>10.5)return no("持球者離籃框太遠");const L=laneRisk(a,b,1);if(L>.45)return no("傳球路線被擋");
+ let c=0;const dx=h.x-a.x,dy=h.y-a.y,n=near(a,2);for(const o of F){if(o===n.p)continue;const t=((o.x-a.x)*dx+(o.y-a.y)*dy)/ah,w=Math.abs((o.x-a.x)*dy-(o.y-a.y)*dx)/ah;if(t>.4&&t<ah+.6&&w<1.1)c++;}
+ const e=clamp(.66-c*.13-L*.4-Math.max(0,ah-8)*.05,.1,.9);return{ok:true,a:ai,b:bi,e,hi:e>=.60};
+}
+/* 三鈕共用同一位接應者：場上標示的「2」就是球會傳給的人；已選定的人優先，不會跳來跳去 */
+let CBS={a:-1,b:-1},CBK={t:-1,r:null};
+function coopScan(){
+ if(CBK.t===S.t&&CBK.s===S)return CBK.r;let r=null;const o=S.ball.owner;
+ if(MODE==="ai"&&S.phase==="play"&&!S.cb&&S.teams.length===2&&o&&o.seat===1&&S.fc){const P=S.teams[0].players,a=P[o.idx],ds=dirSign(1);
+  if(a.x*ds>3&&!(a.actT>0&&!MOVES.includes(a.act))){let bs=-9;for(let i=0;i<5;i++){if(i===o.idx)continue;const L=[0,1,2].map(k=>coopPair(k,o.idx,i)),e=Math.max(...L.map(c=>c.ok?c.e:0)),s=e+L.filter(c=>c.ok).length*.02+(CBS.a===o.idx&&CBS.b===i?.12:0);if(s>bs){bs=s;r={a:o.idx,b:i,L,e};}}
+   if(r)CBS={a:r.a,b:r.b};}}
+ CBK={t:S.t,s:S,r};return r;
+}
+/* 自己直接出手的把握，用來判斷合作是不是更好的選擇 */
+function ownEst(i){const p=S.teams[0].players[i],h=hoopOf(1),d=dist2(p.x,p.y,h.x,h.y),three=isThree(p.x,p.y,dirSign(1)),c=contestOf(p,1).c;return d<2.4?.80-c*.3:(shotBase(p,d,three)+(c<.02?.05:0)-c*.2)*(three?1.4:1);}
+function coopOne(){const f=FOC;if(!f||S.cb)return false;const r=coopScan();if(!r)return false;const L=[0,1,2].filter(k=>r.L[k].ok).sort((x,y)=>r.L[y].e-r.L[x].e);return L.length>0&&coopFire(L[0],r.L[L[0]],1);}
+function coopFire(k,c,one){
+ if(!c){const r=coopScan();c=r&&r.L[k];}if(!c||!c.ok||S.cb||S.phase!=="play")return false;const P=S.teams[0].players,a=P[c.a],b=P[c.b];INPUT[1].act=null;a.actT=0;a.act="";
+ const w=S.cb={k,a:c.a,b:c.b,st:"",t:4.2,one:!!one,good:c.hi,n:0};
+ if(k===0){w.st="wind";w.w=.18;a.dir=Math.atan2(hoopOf(1).y-a.y,hoopOf(1).x-a.x);act(a,"pass");a.hold=0;}
+ else if(k===1){w.st="set";w.di=c.di;const D=S.teams[1].players[c.di],h=hoopOf(1),u=Math.atan2(h.y-a.y,h.x-a.x),q=Math.atan2(b.y-D.y,b.x-D.x)-u;w.sd=Math.sin(q)>=0?1:-1;}
+ else{w.st="give";doPass(1,c.a,c.b);const n=near(a,2);if(n.p&&n.d<2.6)n.p.stun=Math.max(n.p.stun||0,c.hi?.55:.3);}
+ emitEv("combo",{kk:k});addEvent("二人合作："+CBN[k]+" "+a.name+"→"+b.name);S.sel[1]=k===0?c.b:c.a;
+ toast(S.auto[1]?"托管：自動"+CBN[k]:one?CBN[k]+"！":k===0?"外圈縮到重合時按「投籃」起跳":k===1?"隊友卡位後切入，或按「傳球」給 2":"往籃下切入，再按「傳球」要回球",one||S.auto[1]?1300:2600);return true;
+}
+const cbEnd=()=>{S.cb=null;};
+/* 配合成功跑出空檔：接下來 1.8 秒內出手較準 */
+const cbOpen=(i,w)=>{const p=S.teams[0].players[i];p.cbT=S.t+1.8;p.cbB=w.good?.17:.05;};
+/* 配合期間的按鍵。回傳 true＝這一按已經用掉 */
+function cbAct(a){
+ const w=S.cb;if(!w)return false;if(w.one||S.auto[1])return true;const b=S.ball,o=b.owner;
+ if(w.k===0){if(a==="shoot"&&w.st==="air"&&!w.j){const r=w.T-w.n;w.pq=1-Math.abs(r-CB_J)/.34;w.j=1;if(w.pq<.12){w.miss=1;toast(r>CB_J?"太早起跳":"太晚起跳",1200);}else toast(w.pq>.72?"完美！":"不錯",900);}return true;}
+ if(w.k===1){if(a==="pass"&&o&&o.seat===1&&o.idx===w.a){doPass(1,w.a,w.b);w.st="feed";w.t=2;return true;}if(a==="shoot")cbEnd();return false;}
+ if(o&&o.seat===1&&o.idx===w.b){if(a==="pass"){w.want=1;return true;}if(a==="shoot"){const i=w.b;cbEnd();S.sel[1]=i;startShot(1,i);return true;}}
+ return a!=="switch"?w.st!=="back":true;
+}
+function coopTick(dt){
+ const w=S.cb;if(!w)return;const b=S.ball,o=b.owner,P=S.teams[0].players;w.t-=dt;w.n+=dt;
+ if(S.phase!=="play"||w.t<=0||o&&o.seat!==1||b.st==="loose"){cbEnd();return;}
+ if(w.k===0){const p=P[w.b];
+  if(w.st==="wind"){if((w.w-=dt)<=0){if(!o||o.idx!==w.a){cbEnd();return;}const a=P[w.a],s=w.s=oopSpot(p),d=dist2(p.x,p.y,s.cx,s.cy);w.T=clamp(d/5.8+.30,.85,1.75);w.n=0;w.st="air";w.x0=p.x;w.y0=p.y;b.owner=null;b.last=1;b.st="oop";b.sh=b.ps=null;b.x=a.x+Math.cos(a.dir)*.4;b.y=a.y+Math.sin(a.dir)*.4;b.z=1.9;const tx=s.cx+s.ux*.1,ty=s.cy+s.uy*.1;b.vx=(tx-b.x)/w.T;b.vy=(ty-b.y)/w.T;b.vz=(s.z-b.z+.5*G*w.T*w.T)/w.T;S.lastPass={seat:1,idx:w.a,to:w.b,t:S.t};emitEv("pass");}}
+  return;}
+ if(w.k===1){if(w.st==="feed"&&o&&o.idx===w.b){cbOpen(w.b,w);if(w.fin){startShot(1,w.b);}cbEnd();}return;}
+ if(w.st==="give"&&o&&o.idx===w.b){w.st="cut";w.c=0;w.t=3.4;}
+ else if(w.st==="cut"){w.c+=dt;const a=P[w.a],h=hoopOf(1),d=dist2(a.x,a.y,h.x,h.y),L=laneRisk(P[w.b],a,1);if(w.want||cbAuto()&&(d<3.4&&L<.35||w.c>1.5)){doPass(1,w.b,w.a);w.st="back";w.t=2;}else if(w.c>3.1)cbEnd();}
+ else if(w.st==="back"&&o&&o.idx===w.a){const au=cbAuto();cbOpen(w.a,w);cbEnd();S.sel[1]=w.a;if(au)startShot(1,w.a);}
+}
+/* 空中接力的球：吊到籃框前，接應者騰空接到直接灌進（或放進） */
+function tickOop(dt){
+ const w=S.cb,b=S.ball;b.vz-=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.roll+=dt*4;if(!w||w.k!==0||!w.s){b.st="loose";b.rb=0;return;}
+ const p=S.teams[0].players[w.b],s=w.s,r=w.T-w.n;
+ if(r<.16&&!w.chk){w.chk=1;let m=null,md=9;S.teams[1].players.forEach((q,i)=>{const d=dist2(q.x,q.y,s.cx,s.cy);if(q.stun<=0&&d<md){md=d;m=q;}});if(m&&md<1.05&&Math.random()<clamp(.16+m.df*.16+(m.cm-p.cm)*.006,.05,.42)){act(m,"contest");m.blk++;S.teams[1].stats.blk++;b.st="loose";b.last=2;b.vx=-s.ux*rnd(1,4);b.vy=rnd(-3,3);b.vz=1.5;b.nc=S.t+.2;S.teams[0].stats.to++;emitEv("block",{seat:2,idx:S.teams[1].players.indexOf(m)});banner("撥掉了！",m.name,1.1);cbEnd();return;}}
+ if(r>0)return;
+ if(!w.j||w.miss||p.stun>0){b.st="loose";b.rb=0;b.nc=S.t+.05;cbEnd();return;}
+ const k=s.k,A=AT[k],u=s.q0/A.rel,e=u*(2-u)*.35+u*.65;takeBall(1,w.b,"oop");p.hold=0;p.x=s.cx;p.y=s.cy;p.vx=p.vy=0;p.dir=s.f;act(p,k);p.actT=p.actDur*(1-s.q0);p.jh=s.jh;
+ p.sh={k,x0:(p.x-e*s.ex)/(1-e),y0:(p.y-e*s.ey)/(1-e),x1:s.ex,y1:s.ey,q:null,rel:0,three:false,d:1,oop:1,oq:((w.pq==null?.85:w.pq)-.5)*.24-.17+(w.good?.06:-.12)};
+ S.lastPass={seat:1,idx:w.a,to:w.b,t:S.t};cbEnd();
+}
+/* 配合中的兩人怎麼跑。回傳 true＝這一格由這裡控制 */
+function cbDrive(i,p,dt){
+ const w=S.cb;if(!w||i!==w.a&&i!==w.b)return false;const ds=dirSign(1),h=hoopOf(1),P=S.teams[0].players,b=S.ball,au=cbAuto();
+ if(w.k===0){
+  if(i===w.a){steer(p,0,0,dt,Math.atan2(h.y-p.y,h.x-p.x));return true;}
+  if(w.st!=="air"){goTo(p,h.x-ds*1.6,p.y*.4,vmax(p,1,1),dt);return true;}
+  const s=w.s,r=w.T-w.n;if(!w.j&&au&&r<=CB_J){w.j=1;w.pq=w.one?.95:rnd(.45,1);}
+  if(w.j){if(!w.up){w.up=1;act(p,"reb",.58);p.jh=w.miss?.4:s.lf/.93;p.dir=s.f;}const R=Math.max(.05,r);p.vx=w.miss?p.vx*.96:clamp((s.cx-p.x)/R,-7,7);p.vy=w.miss?p.vy*.96:clamp((s.cy-p.y)/R,-7,7);return true;}
+  const tx=s.cx-s.ux*1.25,ty=s.cy-s.uy*1.25,R=Math.max(.08,r-CB_J),d=dist2(p.x,p.y,tx,ty);goTo(p,tx,ty,Math.min(vmax(p,1,1)*1.12,Math.max(2.2,d/R)),dt,d<.5?s.f:null);return true;}
+ if(w.k===1){
+  const D=S.teams[1].players[w.di];
+  if(i===w.b){if(w.st==="set"){const a=P[w.a],u=Math.atan2(h.y-a.y,h.x-a.x),tx=D.x-Math.sin(u)*w.sd*.60,ty=D.y+Math.cos(u)*w.sd*.60,d=goTo(p,tx,ty,vmax(p,1,1),dt,dist2(p.x,p.y,D.x,D.y)<1.6?Math.atan2(D.y-p.y,D.x-p.x):null);if(d<.42||dist2(p.x,p.y,D.x,D.y)<.72){w.st="roll";w.t=3.1;w.c=0;D.stun=Math.max(D.stun||0,w.good?1.0:.6);p.scr=1;cbOpen(w.a,w);S.teams[0].players[w.a].cbT=S.t+3;emitEv("screen");}}
+   else if(w.st==="roll"&&(w.c+=dt)<.38){steer(p,0,0,dt,Math.atan2(D.y-p.y,D.x-p.x));p.scr=1;}
+   else if(w.st==="feed"&&b.st==="pass"&&b.ps.to===i){const L=b.ps.T-b.ps.t;goTo(p,b.x+b.vx*L,b.y+b.vy*L,vmax(p,1,1),dt);}
+   else goTo(p,h.x-ds*.7,-Math.sign(P[w.a].y-p.y||1)*1.1*-1,vmax(p,1,1),dt);return true;}
+  if(!au)return false;
+  if(w.st==="set"){steer(p,0,0,dt,Math.atan2(h.y-p.y,h.x-p.x));return true;}
+  if(w.st==="roll"){const r=P[w.b],d=dist2(p.x,p.y,h.x,h.y),rd=dist2(r.x,r.y,h.x,h.y),n=near(r,2).d,m=near(p,2).d,u=Math.atan2(h.y-p.y,h.x-p.x);if(p.actT>0)return true;
+   if(w.c>.55&&rd<3.4&&n>.95&&laneRisk(p,r,1)<.32&&m<2.4){doPass(1,w.a,w.b);w.st="feed";w.fin=1;w.t=2;return true;}
+   if(d<2.4||w.c>2.4||w.c>.5&&m>2&&d<8&&p.tp>.7){cbEnd();startShot(1,i);return true;}
+   if(w.c<.55)goTo(p,p.x+Math.cos(u-w.sd*-.9)*3,p.y+Math.sin(u-w.sd*-.9)*3,vmax(p,1,1),dt);else goTo(p,h.x,h.y,vmax(p,1,1),dt);return true;}
+  return w.st!=="feed"?false:(steer(p,0,0,dt),true);}
+ /* 傳切 */
+ if(i===w.b){if(b.st==="pass"&&b.ps.to===i){const L=b.ps.T-b.ps.t;goTo(p,b.x+b.vx*L,b.y+b.vy*L,vmax(p,1,1),dt,Math.atan2(b.y-p.y,b.x-p.x));}else steer(p,0,0,dt,Math.atan2(P[w.a].y-p.y,P[w.a].x-p.x));return true;}
+ if(b.owner&&b.owner.idx===w.a&&w.st==="give"){steer(p,0,0,dt);return true;}
+ if(b.st==="pass"&&b.ps.to===i&&w.st==="back"){const L=b.ps.T-b.ps.t;goTo(p,b.x+b.vx*L,b.y+b.vy*L,vmax(p,1,1),dt);return true;}
+ if(!au&&Math.hypot(INPUT[1].dx,INPUT[1].dy)>.2){userMove(1,p,dt);return true;}
+ goTo(p,h.x-ds*1.0,Math.sign(p.y||1)*.9,vmax(p,1,1)*1.05,dt);return true;
+}
+/* 托管：看到綠燈就會自動打配合 */
+function apTry(){const r=coopScan();if(!r)return false;const L=[0,1,2].filter(k=>r.L[k].ok&&r.L[k].hi).sort((x,y)=>r.L[y].e-r.L[x].e);if(!L.length||r.L[L[0]].e<ownEst(r.a)+.06||Math.random()>.06)return false;return coopFire(L[0],r.L[L[0]]);}
+/* ---------- 三鈕、1／2 標示 ---------- */
+let CBV=false,CBO=-9,CBL=null,CBG=-9,FOC=null,focOn=false,glowS="";const DIM=.34,MK={};
+function coopHud(){
+ const box=$("cbs"),r=!autoPlay||S.auto[1]?coopScan():null;const live=MODE==="ai"&&S.phase==="play"&&!S.cb&&!S.paused;if(live&&r)CBO=S.t;
+ CBV=!!(live&&S.pos===1&&S.fc&&S.t-CBO<.8&&S.t>=CBO&&S.ball.owner&&S.ball.owner.seat===1);if(box._v!==CBV){box._v=CBV;box.classList.toggle("show",CBV);}
+ if(!CBV){CBL=null;return;}if(!r)return;
+ for(let k=0;k<3;k++){const b=$("cb"+k),c=r.L[k],ok=c.ok&&!S.auto[1],s=c.ok?c.hi?"成功率高！快按":"可按・成功率偏低":c.why;if(b.disabled===ok)b.disabled=!ok;b.classList.toggle("lit",c.ok);b.classList.toggle("good",c.ok&&c.hi);if(b._s!==s){b._s=s;b.lastChild.textContent=s;}}
+ if(r.L.some(c=>c.ok&&c.hi)&&r.e>=ownEst(r.a)+(CBL?-.02:.04)){CBL={a:r.a,b:r.b};CBG=S.t;}else if(CBL&&(S.t-CBG>.4||S.t<CBG||CBL.a!==r.a))CBL=null;
+}
+/* FOC 是標示的唯一來源：數字、發光、放大、變淡、投籃鈕光環同一格出現、同一格消失 */
+function focusSync(){
+ let f=null;if(MODE==="ai"&&V.phase==="play"&&V.teams.length===2){if(S.cb)f=S.cb;else if(CBL){const o=S.ball.owner;if(o&&o.seat===1&&o.idx===CBL.a)f=CBL;}
+  if(!f&&FINI&&S.t-FINI.t<1.2&&S.teams[0].players[FINI.b].actT>0)f=FINI;}
+ if(S.cb)FINI={a:S.cb.a,b:S.cb.b,t:S.t};FOC=f;const go=!!f&&!S.cb&&!S.auto[1]&&f===CBL;if(focOn!==go){focOn=go;$("btnShoot").classList.toggle("foc",go);}
+ let k="";const w=S.cb;if(w&&!cbAuto()){if(w.k===0&&w.st==="air"&&!w.j){const r=w.T-w.n;if(r<CB_J+.13&&r>.12)k="shoot";}else if(w.k===1&&w.st==="roll"||w.k===2&&w.st==="cut")k="pass";}
+ if(k!==glowS){glowS=k;document.querySelectorAll("#btns .now").forEach(e=>e.classList.remove("now"));if(k)$(k==="shoot"?"btnShoot":"btnPass").classList.add("now");}
+}
+let FINI=null;const FOCZ={};
+function focK(seat,i,p,dt){const id=seat*10+i,on=FOC&&seat===1&&(i===FOC.a||i===FOC.b)&&!(p.z>.02)&&!(p.actT>0&&isShotAct(p.act)),A=FOC?w2s(S.teams[0].players[FOC.a].x,S.teams[0].players[FOC.a].y):null,B=FOC?w2s(S.teams[0].players[FOC.b].x,S.teams[0].players[FOC.b].y):null,sep=A?Math.max(Math.abs(A.x-B.x)/.5,Math.abs(A.y-B.y)/.7)/(1.95*A.s):9,t=on?clamp(sep,1.1,isPortrait()?1.45:1.35):1,k=FOCZ[id]||1;return FOCZ[id]=Math.abs(t-k)<.01?t:k+(t-k)*.25;}
+const cbBody=(seat,i)=>!FOC||seat!==1?"":i===FOC.a?"#ffd23f":i===FOC.b?"#4fe3ff":"";
+const focDim=(seat,i)=>!!FOC&&!(seat===1&&(i===FOC.a||i===FOC.b));
+function drawMarks(){
+ if(!FOC)return;const P=S.teams[0].players,A=P[FOC.a],B=P[FOC.b],pa=w2s(A.x,A.y,0),pb=w2s(B.x,B.y,0);if(MK.k!==FOC.a+"_"+FOC.b||Math.abs(pa.x-pb.x)>14){MK.k=FOC.a+"_"+FOC.b;MK.s=pa.x<=pb.x?-1:1;}
+ ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";[[pa,"1",MK.s,FOC.a,A],[pb,"2",-MK.s,FOC.b,B]].forEach(([m,t,sd,i,p])=>{const h=1.95*m.s*(FOCZ[10+i]||1),z=clamp(h*.34,17,40);let x=m.x+sd*(h*.32+z*.45);if(x<z*.6||x>VW-z*.6)x=m.x-sd*(h*.32+z*.45);const y=m.y-h*.62-(p.z||0)*m.s;ctx.font="900 "+z+"px system-ui,sans-serif";ctx.globalAlpha=.6;ctx.lineWidth=z*.2;ctx.strokeStyle="#04140c";ctx.strokeText(t,x,y);ctx.globalAlpha=.95;ctx.fillStyle=t==="1"?"#ffe27a":"#a8f3ff";ctx.fillText(t,x,y);});ctx.restore();}
+/* 空中接力落點光圈：外圈隨球接近縮小，兩圈重合就是起跳時機 */
+function drawLanding(){const w=S.cb;if(!w||w.k!==0||w.st!=="air"||!w.s||MODE!=="ai")return;const s=w.s,r=w.T-w.n,m=w2s(s.cx,s.cy,0),E=(q,c,l,f)=>{ctx.beginPath();ctx.ellipse(m.x,m.y,q*m.s,q*m.s*C.sp,0,0,7);if(f){ctx.fillStyle=f;ctx.fill();}ctx.strokeStyle="rgba(4,20,12,.6)";ctx.lineWidth=l+2;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=l;ctx.stroke();},hot=!cbAuto()&&Math.abs(r-CB_J)<.12;
+ E(.62,hot?"#ffd23f":"#7CFF6B",3,hot?"rgba(255,210,63,.55)":"rgba(124,255,107,.22)");if(!cbAuto()&&!w.j)E(.62+Math.max(0,r-CB_J)*2.6,hot?"#ffd23f":"#4fd8ff",hot?4:2.5);}
+const cbHelp=()=>`<div class="coopHelp"><h3>二人合作（單機模式）</h3><p><b>最簡單：1、2 亮起時直接按「投籃」</b>（鍵盤 K），兩人自動打出成功率最高的配合並出手。</p><p>我方在前場持球時，畫面下方出現三個合作鈕（鍵盤 1、2、3）。身體發光的是配合的兩人：<b style="color:#a87400">黃色 1＝傳球者</b>、<b style="color:#0077a8">藍色 2＝接應者</b>。這時兩人放大、其他人變淡、「投籃」鈕亮起藍色光環。</p><p><b style="color:#0b8a26">綠色＝成功率高</b>；黃色＝可以按但成功率較低；灰色＝還不能按，鈕上會寫原因。</p><p><b>空中接力</b>：1 把球吊到籃框前，2 衝進去；外圈縮到和內圈重合、「投籃」鈕變黃時按<b>投籃</b>起跳灌籃。</p><p><b>擋拆配合</b>：2 上前擋住你的防守者，你推搖桿切入；可以自己出手，或按<b>傳球</b>給往籃下切的 2。</p><p><b>傳切配合</b>：先傳給 2，1 往籃下切入，按<b>傳球</b>要回球後上籃；也可以按<b>投籃</b>讓 2 直接投。</p><p>自己投比較有把握時，1、2 不會亮，按「投籃」就是自己出手。</p></div>`;
 
 /* ===== 真人球員圖（Microsoft Rocketbox 3D 模型與動作算圖，MIT）=====
    身體一張、六種臉各自疊上；球衣依隊色即時上色後快取，球就在手上一起算進圖裡 */
@@ -1015,7 +1166,7 @@ const BKS=(()=>{
   const e=sprite(h,a,k,dd,kit);if(!e)return null;const q=o.q,qx=q*(o.wide||1),r=e.r,oy=o.y-(o.lift||0);
   if(o.refl){ctx.save();ctx.globalAlpha=.075;ctx.translate(o.x,o.y+(o.lift||0));ctx.scale(flip*qx,-q);ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);ctx.restore();}
   ctx.save();ctx.translate(o.x,oy);ctx.scale(flip*qx,q);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-  if(o.glow){const g=halo(e,o.glow,q);ctx.drawImage(g.c,r[0]-D.gx-g.p,r[1]-D.gy-g.p,g.w,g.h);}ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);ctx.restore();
+  if(o.glow){const g=halo(e,o.glow,q);ctx.drawImage(g.c,r[0]-D.gx-g.p,r[1]-D.gy-g.p,g.w,g.h);}ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);if(o.glow){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.3;ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);}ctx.restore();
   return{d,flip,e,q,qx,x:o.x,y:oy,top:oy+(r[1]-D.gy)*q};}
  function suit(o){const a=o.a,S0=MV&&MV.suit;if(!S0)return;const c=Math.cos(o.dir),s=Math.sin(o.dir),por=isPortrait(),sx=por?s:c,sy=por?-c:s,flip=sx<-.02?-1:1,d=Math.round(Math.atan2(Math.abs(sx),sy)/(Math.PI/4)),f=S0.f[a]||S0.f.idle,L=f[o.k%f.length],r=L[d]||L[2]||L[0],m=MI["s/"+(S0.c[a+"@"+d]?a+"@"+d:a)];if(!r||!m)return;ctx.save();ctx.translate(o.x,o.y);ctx.scale(flip*o.q,o.q);ctx.imageSmoothingQuality="high";ctx.drawImage(m,r[4],r[5],r[2],r[3],r[0]-D.gx,r[1]-D.gy,r[2],r[3]);ctx.restore();}
  const PC=new Map(),DC=new Map(),FD=new Map(),MW=.285;
@@ -1059,6 +1210,18 @@ function rebuildArt(){try{BKS.flush();NMC.clear();STR={};FLOOR=null;resize();}ca
 cv.addEventListener("contextrestored",rebuildArt);let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>4000)rebuildArt();});
 /* 直式：鏡頭在自己籃框後方，自己的隊永遠往畫面上方進攻；橫式：鏡頭在近側邊線外 */
 const CAM={x:0,y:0,s:30,look:0,init:0,sg:1,ev:0};
+const T0_=i=>V.teams[0].players[i];
+/* 重大事件特寫：灌籃、進球者、三分出手、封阻、犯規、換人、罰球 */
+function camEvent(){
+ if(!closeupOn||!V.teams.length)return null;const e=V.lastEv,n=performance.now();if(e&&CAM.eid!==e.id){CAM.eid=e.id;const P=e.seat&&e.idx!=null?V.teams[e.seat-1].players[e.idx]:null,set=(k,p,seat,z,d,o)=>{CAM.e={k,p,seat,z,t:n+(o&&o.dl||0),end:n+(o&&o.dl||0)+d,...o};};
+  if(e.type==="dunk")set("hoop",V.lastEv&&e.seat?null:null,0,1.38,1300,{x:Math.sign(e.x)*11.4,y:0});
+  else if(e.type==="score"&&P&&(e.pts===3||e.k==="dunk"||e.and1))set("goal",P,e.seat,1.55,1500,{dl:e.k==="dunk"?1100:250});
+  else if(e.type==="block"&&P)set("block",P,e.seat,1.32,800);
+  else if(e.type==="foul"&&P)set("foul",P,e.seat,1.5,1700);}
+ if((V.phase==="dead"||V.phase==="ft"&&V.ft.st===0)&&V.walk&&V.walk.some(w=>!w.ok)){const w=V.walk.find(w=>!w.ok),T=V.teams[w.seat-1],p=T.players.find(q=>q.no===w.in),o=T.bench.find(q=>q.no===w.no);if(p)return{x:o?(p.x+o.x)/2:p.x,y:(o?(p.y+o.y)/2:p.y)+1.2,z:1.42,p,seat:w.seat};}
+ if(V.phase==="ft"&&V.ft&&V.ft.st>=1&&V.ft.st<3){return{x:V.ft.ds*10.3,y:0,z:1.22,p:V.teams[V.ft.seat-1].players[V.ft.idx],seat:V.ft.seat};}
+ const c=CAM.e;if(!c||n>c.end)return null;if(n<c.t)return null;if((c.k==="goal"||c.k==="foul")&&V.phase==="play")return null;return{x:c.p?c.p.x:c.x,y:c.p?c.p.y:c.y,z:c.z,p:c.p,seat:c.seat};}
+const ce_=()=>!!CAM.foc;
 function camSg(){return isPortrait()&&V.teams&&V.teams.length?dirSignOf(V,mySeat()||1):1;}
 let C={};
 function setCam(){const por=isPortrait(),ph=(por?31:25)*Math.PI/180,Dst=por?25:27;C={por,sg:CAM.sg,cp:Math.cos(ph),sp:Math.sin(ph),D:Dst,f:CAM.s*Dst,cx:VW/2,cy:VH*(por?.47:.60),tx:CAM.x,ty:CAM.y};}
@@ -1076,13 +1239,13 @@ function updateCamera(dt){
  const b=V.ball,por=isPortrait(),live=V.teams&&V.teams.length;let s=baseS(),tx=0,ty=0;const sg=camSg();if(sg!==CAM.sg){CAM.sg=sg;CAM.init=0;}
  if(live){const o=V.phase==="play"&&b.owner?V.teams[b.owner.seat-1].players[b.owner.idx]:null,bx=o?o.x:b.x,by=o?o.y:b.y,ds=V.pos?dirSignOf(V,V.pos):0;CAM.look+=(ds*(por?1.6:2.6)-CAM.look)*(1-Math.exp(-1.3*dt));tx=(clamp(bx,-14,14)+CAM.look)*sg;ty=clamp(by,-7.5,7.5)*sg;
   let z=1;if(V.phase==="ft"&&V.ft){tx=V.ft.ds*10.2*sg;ty=0;z=1.12;}
-  if(closeupOn&&V.lastEv){const e=V.lastEv;if(e.type==="dunk"&&CAM.dk!==e.id){CAM.dk=e.id;CAM.ev=performance.now();CAM.ex=Math.sign(e.x);}}
-  if(CAM.ev&&performance.now()-CAM.ev<1500){z=1.35;tx=CAM.ex*11.4*sg;ty=0;}
+  const ce=camEvent();CAM.foc=ce?ce.p:null;CAM.fs=ce?ce.seat:0;if(ce){z=ce.z;tx=ce.x*sg;ty=ce.y*sg;}
+  else if(FOC&&V.phase==="play"){const A=T0_(FOC.a),B=T0_(FOC.b),hx=RX*dirSignOf(V,1),near3=S.cb&&S.cb.k===0;tx=((A.x+B.x)/2*.7+hx*.3)*sg;ty=(A.y+B.y)/2*sg;const L=por?Math.abs(A.y-B.y):Math.abs(A.x-B.x),W=por?Math.abs(A.x-B.x):Math.abs(A.y-B.y);z=clamp(Math.min(VW*.72/(L+1.2),VH*(por?.62:.8)/(W*C.sp+2.4))/s,.62,1.12);}
   if(V.phase==="qb"||V.phase==="to"){tx=0;ty=(por?-2.6:-4)*sg;z=.95;}if(V.phase==="over"){z=1.05;}if(V.phase==="tip"){tx=por?.6:0;ty=0;}
   s*=z;}
  const hx=VW/2/s,hy=VH/2/s;
- if(por){const lx=Math.max(0,8.9-hx);ty=clamp(ty,-lx-(V.phase==="qb"||V.phase==="to"?2.5:0),lx);tx=viewMode===1?1.2:clamp(tx,-8.6,8.4);}
- else{const lx=Math.max(0,16.2-hx);tx=clamp(tx,-lx,lx);ty=viewMode===1?-.6:clamp(ty*.55,-3.2,2.4);if(V.phase==="qb"||V.phase==="to")ty=-4;}
+ if(por){const lx=Math.max(0,8.9-hx);ty=clamp(ty,-lx-(V.phase==="qb"||V.phase==="to"||V.walk&&V.walk.length?3.6:0),lx+(V.walk&&V.walk.length&&sg<0?3.6:0));tx=viewMode===1?1.2:clamp(tx,-8.6,8.4);}
+ else{const lx=Math.max(0,16.2-hx);tx=clamp(tx,-lx,lx);ty=viewMode===1?-.6:clamp(ty*.55,-3.2,2.4);if(V.phase==="qb"||V.phase==="to")ty=-4;if(ce_()&&V.walk&&V.walk.length&&V.phase!=="play")ty=-4.6;}
  if(!CAM.init){CAM.init=1;CAM.x=tx;CAM.y=ty;CAM.s=s;}const k=1-Math.exp(-3.1*dt);CAM.x+=(tx-CAM.x)*k;CAM.y+=(ty-CAM.y)*k;CAM.s+=(s-CAM.s)*(1-Math.exp(-2.6*dt));setCam();}
 /* ---------- 地板貼圖：楓木拼條＋FIBA 標線，畫一次重複使用 ---------- */
 const FM=4,FP=46;let FLOOR=null;
@@ -1093,25 +1256,27 @@ function floorTex(){
  const X=x=>(x+14+FM)*P,Y=y=>(y+7.5+FM)*P,col=tc?tc.colors[0]:"#1d3f94",dk=(h,f)=>{const q=rgbOf(h).map(v=>Math.round(v*f));return`rgb(${q})`;},lum=h=>{const q=rgbOf(h);return q[0]*.3+q[1]*.59+q[2]*.11;},pc=lum(col)>190?"#1d3f94":col;
  /* 場外色帶與禁區 */
  g.save();g.beginPath();g.rect(0,0,W,H);g.rect(X(-14),Y(-7.5),28*P,15*P);g.clip("evenodd");g.globalAlpha=.86;g.fillStyle=dk(pc,.62);g.fillRect(X(-16.1),Y(-9.6),32.2*P,19.2*P);g.globalAlpha=1;g.fillStyle="#2a2d33";g.fillRect(0,0,W,Y(-9.6));g.fillRect(0,Y(9.6),W,H);g.fillRect(0,0,X(-16.1),H);g.fillRect(X(16.1),0,W,H);g.restore();
- for(const s of[-1,1]){g.globalAlpha=.82;g.fillStyle=pc;g.fillRect(s>0?X(8.2):X(-14),Y(-2.45),5.8*P,4.9*P);g.globalAlpha=1;}
+ /* 梯形禁區：罰球線端寬 3.6 公尺、底線端寬 6 公尺 */
+ const lane=s=>{g.beginPath();g.moveTo(X(s*14),Y(-3));g.lineTo(X(s*8.2),Y(-1.8));g.lineTo(X(s*8.2),Y(1.8));g.lineTo(X(s*14),Y(3));g.closePath();};
+ for(const s of[-1,1]){g.globalAlpha=.82;g.fillStyle=pc;lane(s);g.fill();g.globalAlpha=1;}
  g.globalAlpha=.8;g.fillStyle=pc;g.beginPath();g.arc(X(0),Y(0),1.8*P,0,7);g.fill();g.globalAlpha=1;
  g.strokeStyle="#fdfdf8";g.lineWidth=Math.max(2,.05*P*1.25);const L=(a,b,c2,d)=>{g.beginPath();g.moveTo(X(a),Y(b));g.lineTo(X(c2),Y(d));g.stroke();};
  g.strokeRect(X(-14),Y(-7.5),28*P,15*P);L(0,-7.65,0,7.65);g.beginPath();g.arc(X(0),Y(0),1.8*P,0,7);g.stroke();
- for(const s of[-1,1]){const h=s*RX,a=Math.acos(6.6/6.75),k=Math.sqrt(6.75*6.75-6.6*6.6);g.strokeRect(s>0?X(8.2):X(-14),Y(-2.45),5.8*P,4.9*P);
+ for(const s of[-1,1]){const h=s*RX,a=Math.acos(6.6/6.75),k=Math.sqrt(6.75*6.75-6.6*6.6);g.lineJoin="miter";lane(s);g.stroke();
   g.beginPath();g.arc(X(s*8.2),Y(0),1.8*P,s>0?Math.PI/2:-Math.PI/2,s>0?Math.PI*1.5:Math.PI/2);g.stroke();
   g.beginPath();g.moveTo(X(s*14),Y(-6.6));g.lineTo(X(h-s*k),Y(-6.6));if(s>0)g.arc(X(h),Y(0),6.75*P,-Math.PI/2-a+0,Math.PI/2+a,true);else g.arc(X(h),Y(0),6.75*P,-Math.PI/2+a,Math.PI/2-a);g.lineTo(X(s*14),Y(6.6));g.stroke();
   g.beginPath();g.arc(X(h),Y(0),1.25*P,s>0?Math.PI/2:-Math.PI/2,s>0?Math.PI*1.5:Math.PI/2);g.stroke();
-  for(const y of[-1,1]){for(const u of[1.75,3.0,3.85,4.7])L(s*(14-u),y*2.45,s*(14-u),y*2.62);L(s*(14-8.325),y*7.5,s*(14-8.325),y*7.65);}}
+  for(const y of[-1,1]){for(const u of[1.75,3.0,3.85,4.7]){const w=keyW(14-u);L(s*(14-u),y*w,s*(14-u-.035),y*(w+.17));}L(s*(14-8.325),y*7.5,s*(14-8.325),y*7.65);}}
  const txt=(t,x,y,sz,rot,f)=>{g.save();g.translate(X(x),Y(y));g.rotate(rot);g.font=`900 ${sz*P}px system-ui,"Noto Sans TC",sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillStyle=f;g.fillText(t,0,0);g.restore();};
  const ro=por?(CAM.sg>0?Math.PI/2:-Math.PI/2):0;const nm=tc?tc.name:"籃球對戰";txt(nm,0,0,Math.min(1.1,3.1/Math.max(2,nm.length)),ro,"rgba(255,255,255,.92)");
  if(por){txt("籃球對戰",15.05*CAM.sg,0,1.0,ro,"rgba(255,255,255,.85)");}else{txt("籃球對戰",-7,8.5,.95,0,"rgba(255,255,255,.8)");txt("BASKETBALL",7,8.5,.95,0,"rgba(255,255,255,.8)");}
  /* 直式：轉成「畫面上方＝自己進攻方向」 */
  if(por||CAM.sg<0){const q=document.createElement("canvas");q.width=por?H:W;q.height=por?W:H;const x=q.getContext("2d");if(por){x.translate(H/2,W/2);x.rotate(CAM.sg>0?-Math.PI/2:Math.PI/2);x.drawImage(c,-W/2,-H/2);}else{x.translate(W/2,H/2);x.rotate(Math.PI);x.drawImage(c,-W/2,-H/2);}FLOOR={key,c:q,P,por};}else FLOOR={key,c,P,por};return FLOOR;}
 function drawFloor(){
- const F=floorTex(),P=F.P,por=C.por,A=por?14+FM:7.5+FM,B=por?7.5+FM:14+FM;ctx.imageSmoothingEnabled=true;
+ const F=floorTex(),P=F.P,por=C.por,A=por?14+FM:7.5+FM,B=por?7.5+FM:14+FM;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="low";
  /* 由遠到近一條一條貼：每條在畫面上等高，對應地板上一段深度 */
  const yOf=f=>C.cy-f*C.sp*C.f/(C.D+f*C.cp),fOf=y=>{const q=(C.cy-y)/C.f;return q*C.D/(C.sp-q*C.cp);},t0=por?C.tx:-C.ty; /* f＝沿鏡頭方向離目標的距離 */
- const far=(por?A-C.tx:A+C.ty),nearF=(por?-A-C.tx:-A+C.ty),y0=Math.max(0,Math.floor(yOf(far))),y1=Math.min(VH,Math.ceil(yOf(Math.max(nearF,-C.D/C.cp+3)))),st=VH>520?2:1.5;
+ const far=(por?A-C.tx:A+C.ty),nearF=(por?-A-C.tx:-A+C.ty),y0=Math.max(0,Math.floor(yOf(far))),y1=Math.min(VH,Math.ceil(yOf(Math.max(nearF,-C.D/C.cp+3)))),st=VH>520?3:2;
  for(let y=y0;y<y1;y+=st){const f1=Math.min(far,fOf(y)),f2=Math.max(nearF,fOf(y+st));if(f1<=f2)continue;const k=C.f/(C.D+(f1+f2)/2*C.cp),hw=VW/2/k,off=por?C.ty:C.tx,l=Math.max(-B,off-hw),r=Math.min(B,off+hw);if(r<=l)continue;const sy=(far-f1)*P,sh=Math.max(.5,(f1-f2)*P);ctx.drawImage(F.c,(l+B)*P,Math.min(F.c.height-sh,sy),(r-l)*P,sh,C.cx+(l-off)*k,y,(r-l)*k,st+.6);}
 }
 /* ---------- 觀眾席：用真人圖先拼成一排一排，之後只貼圖 ---------- */
@@ -1163,8 +1328,19 @@ function drawRim(s,part){const n=performance.now(),sh=n-(FX.shake[s]||-1e9),dip=
 /* ---------- 球 ---------- */
 const BALLI=(()=>{const i=new Image();i.src="data:image/webp;base64,UklGRpZYAABXRUJQVlA4WAoAAAAQAAAAXwMARwAAQUxQSPsCAAABDsqxbasOI70vDcwBMNsZKApjCKho7JkdBHMItkbm5u45cw8F/5tB785Ow7n/vPsUEWzcNnJkf4DV5TDb8qObRg1JUhu2bFuXeAdRnR9dsPh96CTLeHLh+vSb738L15T9ZFzeJuHH70Fyl658332wfmXCARkJPP4g4/i1vztJi3ldsnV3spYqSXGtf+NCjr9JHJ1+9MZeW9cH6l6rpEf9iKmBjT/IU49fUxeuj+o7oPUpMjDjT8Ejd6W61CeVVep9EAkw/oY891O3pD65pOr6NRMufnHjpU5FK2mRuB40YPEHdzzoFq1WVK9iDIZQ8Qf3f6miFbaoOgMo/ob7vlstXypa72MDE3/i9q9WzZeKuH3gIPF7s+Hh6vlSUR+NQ8TvQ17OwZeKnJEQ4g+e0bzNES86wwCIv0n7f2uXXZbSY39qAOLn/W6hTK0K4sM/5Il8fKmqMMDhd9/wmZb5Qnkkx4Z/yNOqytiqnoENv4+et8ucoddRgoY/eFRZ+RK1HgQy/A1vtPO8Kd6zAYY/ceffXZs3rqhMuPCPeF4LZW6Vc4QLf8OrXcmdomCDCz83f9+1ueP6vicw/GOZaA8Mv4XDW6nKkeG/qFn+zLqCDP91G9sHAsOfpt0yf6ip48K/4Rsb+SZw4d/yfdfmj+v7ggv/tt9sJNb/3vHbOT7Bhd/O+TUu/HauD+PCb+f+Jiz8dp7PwYXfzvOluPDbeT8CF3477/cBw2/n/XRc+O18XwUXfjvfB8OF3873LWHht/N9Zlz47fxfABZ+O//HwYXfzv/dcOG3839SWPjt/F8bFX478yEAw29nvhFY+O3M54MLv535smDhtzMfHSz8duZ7hIXfznyqsPDbma8YFn4784HDwm9nvn1Y+O2szwIWfjvri0GF3876mGDjJ4OM49f+7iQtSl2ydXeylipJca1/4yKR42cKkrsmV77vPli/MuGAjETw+El/i7hlrAvXp998/1u4puwn4/IuCT9+kj5qSJLaULatS7yDqE4SK34CAFZQOCB0VQAA0OoAnQEqYANIAD4xFIhDIiEKtV8uEAGCWwbauNG+MtoAmgngH2A/Rr+NQSv8M/1APNs+6e/dP7v+0/+J/cr5O6j/av67+u/71+5fx8+mbwl5q/Yr0n/Lv3D/0/3f83PmV/zPVf/Vv9x7AP6n/sv/tfbC/bf3m/vD6gv3I/cv3Tv8B/0v85+////+iP9b/1f/C/un+Q///0A/x7/A/+7/m/v/80//M9hr/Kf8j/0+4H/P/8L/0vz/+Xb/eft3/wfkk/pf+2/cT/0fJB+xP/9/2/+9+AD/weoB/3P///7fgg/gH7//+f2B+pH9n/Gv3LeGn5j8mvQP8j+o/0v9y/cb15f8Lyh9Z+bv8s/Cf7n+9/vD/gvfvwh/Nv6L0F/yn+o/7v+7etj9v4K27/5P/0epN7zfXv9j/iv3s/xXpuf63+U9TP0f+2/8P/Hfld9gH8r/nf+/+2v5V/5X+x8aD7p/sv/F/uvgB/mf9o/5P+M/y37t/TX/Vf+f/Ofmb7Tf0P/Jf+f/O/lH9g38r/qn/K/vX+b/+n+u/////+67/y+2z9rv+h/wP3/+jP9X/95+dg3gLuf3I5FDabpRqr2GffWRiEm6Lt6W5vG56H7JBQvm7gEWphd4nFmV6KsTQ48nn9NSpzmHcS4ixIo0oFoFRYW/p3qb4NhKeEP+CP6ySY3HcILa0zi65qZ4/ob81XiBIPi29+mouy7y/T/8fiKKR3PiSeemBe9B/4gRWADHC6dyL7sLdKBfw3v4qu+Bahc693aRYmz6hihksWMru0muIt4miRX13Kmtb2gyfiPN98ajYpmfg3NX5piEvRBVjcLisx6eTBeVVbj349Er05+9LTi1nPsG7fQLIMMQeAxak76QsgH2TRAry+Q0TVgnd54UeWr8yXartIHILbzoK7vz83uy/Xy9aiJX4UFpcbKh0mzi4wURvgdXOoiqmdCzjvLKeLAgOULsk+DrFNQPxKzhhcEOK4tZUcmIzjFP0/gmzre0XJFdcHQV95dCnUb1FjHrdqLmChglhv/iQJnpuIO18FPzpGupf7BPn01IqEo4uPU9mYbaGN6V50AVHXGdtUvAaV6DKyFRTKmzVatPx9Cu77Tx7atDmZP7zLOu5HOelnB42NzH0zvl/8HcoQ7Lqp3o5tppeNZUWeqTl1Z6cizJytQOBE5X10uCXxMMfyizCysyD7hHfbqDJx1OtGANsfpAFMn5fOEJ//HUk33vzF22e6RhPifDaGPCQuvvrSfzisO535YUUK4rYXmAxlVB/bwb628VLlonrLHkh4ma0eL5C5vt/q8n/GmcEdtsCq3WEI/0sGvJklf3f7P6SXIcO6hrF4OIaK3oVytb9YvJRf3lQw3hnvDUshAjuCgILAaLy09sBB5L5X2Jpc22pVU9wYGqYcTXV3BlcFDq5ZmKyYZKs0fbxoxEo6ZTU+lhaU2IQPb51AJbi+sLPIBAjxDfy+d3QmdsdxZjRxx7q/NgfjjmpURTRhWa8hCjo5VYSYgC5IdXdkvdaDhytTEqD71uWPAsPbvVGCaLh5I8ToD/tX1sLLGVDfclXinTuQkhL/to1P6goFWJ5qfebfp0PjhKdhp5FJT0/V2edj8QtLoF4u28xACPLFNA33XCK17gw43Jc8QoueqPp8hm/02CUo7CDg8NLRCF6qmv30SnDOQMPSKGJm9d4MDzL1+lL3YYBr3c1NTaXcKqtgKShGuN5I/x5d7BjUR/YGIHGNx8Is25UyCCX3Jp+vanab2V4/15xM+GLdpm7U86uDa7L+QNntkmNqZ9jGEnRmX1lIFP24XCoVZHAwIpkNSuOOjq2jRxGWZtcj+tFJ9kZYTdnCsfk/vApsoHbgg5JCN13W6g7VQReIsjynINJiU6zwMs/diDoNAXtorKfdpG0pVwTE/V3MEdyQsAlng+b4TNS+sai5lcYnhMJCFxvQqxRDYWgxpvyK5wgwq0JUNSkhuoLKz0UDlOm+6Cq+dye+UlkERd1HiAxVx5W6pm370/u/B8+PcW6+wzn4pEOvke61ZeqGdrQ4iQseqDgihSQG/b8u3om/GVig3kYBW43hmqpBESpO5TKxGbQmOGxSvtYGYaezD8QjRSdKQeOsccZkBZ4mtuQZ6zDNRj4s7aFNe0P6D2Svr6SU0W0sSqbJnjI0e0UOROPQIQosriUBoRRkeDvg5MeDHEBKTE2nZumGMQgMXiVAnAQfSjqvsccRcENRWVFhuugMzIESuaN4HGOeZzP9ywuCptAlk9mDhbISQufvFwtR8h6Y369AkhMMUP6qNB6Yqgv2AAeQpuqrt83y8lZZDepSrTcf8X7bX7fW/VQ0x2b8acmIKxJuYrCI6IVgF5uM6C75A20K4RyJJAEprKylEU3/oJI1xxTe7Sz6HA+61NCTdz/whc50gIT3S7mVnksIpI9ucymfPZ5Pdx2F7u5wlL+xzZDbGymhfcn9MkGjBmkkTRVahxzdztRfsmsrdX9YMisRu9wb9GxDE4TFlkjGmQSz4+TCT+RCAAAP7+GHsITabaZO5wSXUOQNW7+N+ZrqQtaOOzvRIzN78whd67bgRpeDD+UOWMtmy68AARjd759LyWJ80yEUuDNAWoh/dndNWblhG5lagcyif4M8lo2SfEl4J2PUH7MHuj/iFWx/4fPYI1cFIJQ98YOznj4DSbHcBZzN3V5fEZ72E/LRyrvjiBfuRCtUWigJ4KF78CqOJYNnRhyhj/F3WYNrasewfd9ESwnK4as86yL4Fnzk87fKvAWmKuUCibFwSnmIZdr58zN3ouhlGw9zhmQE6pXS3aDynrBPupAdHHdNqNgUq/ff58WPAGcG2+Mx96yCSCkC0XkEkfsVj6AeubWyh1pYpGqDqAS7N4U09bYWhcpyIRdIwHmGOJfNSFBpIKib3ktXKw2Moq6I9AZJeKpiJYzrz+xJjLlP9+8KfjDmSe7Net/G5qDjCQ939Wpk1n3LnlwSnjFIErVSFrBL5tIxSgcqiGKaDpNjKfafOiqhV+gItJ8PEKLWsyDkALThjU3X+wdYIkAt4TKm14ECrOSFYTTc2DJzQDeGLQXQaepcbaczJdVXq2GAUkppfa3jq6l/4XarmHySe9zq5Cv3AdHhZ/cyuQkZVNa8rLC53sBktBkjqYQYs4YCBlePdVYpFw+oIwRNb2/i7A8eLwekeMLwX2iDe2UMummt8DKEp/whmc/pZ0NN+bPQvzUCfR/Bq2bs12V2M9S57zcipAQqI+YZ9GQw8NkybBz8DrwpayurRrnO2awBnBcw+EYazfdADGYVlBKTk3Ae3yK9OEbmKew348KuYqIB+mFVTY/AZH1NV6tAvv8QbGXa67NLXOGI5mtyZmNVy8YJ8hWHmNMVbPq4GdqFxKwdlp55+frd/S6TxBd+l2931zSsnBzs/1LYAgg0Yt0cs2fuAQ8o4eUS6vC8alwGOCaW23Mtg58y9eDPtU3X7yG7cCujbLVO16P8MqgvIl6+Njh4ciwvuIv61bdpCC0D4exrEfBtt4osGAbn003lP0HMJE6kJ/5k+E8SpXfFMgdeT0vTUJU2M0Zxzx1pLoClmlQ6+fEHDlBk9PzS4ToBNF8xF1o7gW6Axed5/VQoCOJLVlHu5+mMMV6tk59Xhry4o48eRSGekx6bQkaSuXhbHcKsy9PX57yIviq9rvX4hVhq3IFLfB/KR4UErM1RgCVECX4JdO4Hu/Mhw3FOw+E/dTyf5aJfsb84qzlhKQAIagJhvwqa5nP5/l+57wfTfJlyc6q58e9z3Nq161lR2/wyvfCx7dJWe1V8W77T+mte/8ksj3YWrtNCOkhb0218Z0Pw6E/F6ppZw4Y8IaL/HADmZ33EpSeRA+GnFFCJaCSs3KSvnm0I56Yol95Vd74xScfwj4trU1lhyFVPuICuShBI2IT+tUucxbjORaAMVWShrlp4PiNhgvdJ+7ed9YjX7ac9R1w1n3DKUhV8Mxrcnm5Ne1Vxzv1XEZd+Q/2yvVpB0EXuX52yvzTfE6GDpDi2K8lIRSB13fYFlRBWC1JCmQHF0ukVl6jB6w/WnnlK2c4aiqpsaTFiKTtqHh6PAB2AGCn+G91+R7mPD5NWiaV3e8Y+nlu3M3A/wyquvfWemjojroHg74kEAv+gpKaY3CElcxwb9ClQSlmgP11eM79ijOf4OQz+F+Mn66QYItchXr6gc4YqpGVOrPkKI6xtQm4SobVn/g7I5KN7L3PX4GVrO+94bOcHyg+AVVwE67msg9gbl9an/BAx5UQy3Y65dfTeFH2gMr24C3tQtS+4QJVad6D7yK4jj507EfBP8V5n1GLq5mSp9IsroZhzmVwD0NSXtlioPnKgUOuyHRF94NYn1w0TGFQfJdYhM5DGaBVdPlyQW3LeC9VSTbbQ47Dx3SuSfdm77kJNRtVQQz27Us5MxrbXzzMylvhpd4l2OGXCVGKizydSCaZsw7kBpRi341nMqBcA0ukNDJxYQFaCBZFn5yalqvbqek63LNQJav45YhK5SMkchPERhA1atV9kAzWTAlOIW4XjVCh3x3xVJxPPGyzSQTbc8EvaE2z6wuKvdrsNpLFXUscUhXkyRMKP5j5ouP2+fblMuhd9hh1fWW3IRfwTkeJZFrNvma0wMg5FvP0KSQJ7bBhUPaDjrzGwF8BS+EO6XJyp6Yri0qOovU99zN8O3Q3NutznhrgtD1WaD2fxXtH1lECApfXO9qzauqB7U0mkI3kAoP4E5LFqX0SWOrknFud8j7Qx75VqJbzWc7bRyq0uPmT5V1cAdPUMDI+t9oAtkPW827OFD+WbnCmpBtqL3YiAxEMaRkouCs3HEikqLqO7z7tQ36M88/WsPYpF/eM048z9/BIt8+JW1OUv/TBBgqTR4QbPBmJNesUjScf/Gfsmh9btK1jR9ID/5E/oxslzO811FwOqGxmdG4hDgVEzbtYFdVvbGRTsLV2Zpgk7TlNtfAK8eXue5MaHOgzJAlMNf8EY+qSRd74xcvNjPJS5heu96TeNkOoeqNSEdcJ+M3Kop7bxwKTfPXJhNi5Hg/zjKHukQBD5UDf06Sh9q/oCzwOVc24gUQak4fCxSX/aa56NfjA/vJVQfitCXZp5hK+9MdV7PuWdv21kWDrwyX7R2DREMdu7/7QlOVnxgoN2oEHiLoDEb47nitaIP7+pqAczsGsP4fYX2r9mPSqT49ZpKQbaEKJMWpVoqvFD69nabkBkNy2Y4+I5PfpkzrPjibsiF57ct7n9+KPPsKSnN1g/Bo+BfXmXX6DECucZqxmgl3SH2ImCcZWqeXTCDrsGMFuvTSCv5sIPM5NG+1drzN/Ky0v+KOc0XfKpQzAlZPJk2p7JjfU/GgTjnBbVoGDJxH/UVZiIk1KhYLk16FmpyV4DKJzcknCjJGzkuhi+6XKcO3zsUrRk0JrhRCO5B1rcDwSsSwVSNSnMWBAEfws5w9mAt5/RaGXv5TNYfx/HsioKv19XUhQ1cdtFuu+f4HNpqP41IkZKFCL+vYE4b+HCY57VUrDGQxXfVkNLdgJ4uI4+d4vE+vdXlplvlcImIGJ9rbi/0e0XGmQQyAeys5S8A5mnLmlhXIyAtq0e6ARtpjk5Vc18hnWCX5LMOiOGY/Mn4/FN0foOWPDqZ30Oj+JN4F208JBeLgiqCTrZAm/cbh0BuqqntZ0+9HCvPf0vvna0Ng/0va/UqfCG3+OXt8pU/Rycw3hejqwK2v/roZECwJJysv13IOpw1/E5edrncCC2YMZY7kV5LTMn2Ox2MDkGOGCzln69KsD/vDMf1Ep31/4xIuyBEkr080/4CRpECOPB6kN+96OPa/OTr4rMFGtxXt30wlPNN6uOIS1beFlw+ibYY9BdvcG4Q28A3lpLVLbXoJ5oeiD0Z6O4oShhy9I0mZeJVuADjmnE3PxsgIT7UsM9jOz3WllpheqmQzAgdWiO8KEPQwZaRwrjAvfMxz5jxK5K4q3fySy5bvSA1iOfDLYESv1Ki46fQQyj260SADKIuVxl1nYUz4cQ+bm7e2sNIqpKgQFHuxOggyOYp0NFDVmOQUPDbiMfjPixprlyLCdTmImUQtjM8z3AHvVx1XKnKmRSmB5WBMk1lKzgKCTLvMoTFYQH5wBuf9pVIu42ltp1mpR5YtM51QhzGwi010qlvl0t7q8BrMWNvR3TVm5X17X03TrG5iQ9MlulQ0ECF1Tg3TfBNNN5kqZv/BnkHFb51t1Hb6AXB78iEQMA7Wp163bHjK+oh9zkG6wvhuShSeiwSNKN1MN4LxGyX9W2bO1djm9W/jjj7DXEnFSb4e2hND0fvuLcER/B6GbPftMa7/EQLs3y1TTe7Vfsq4f7Q7arjBTPxRRBcykLi+S/SaCasr1aQdBc4NgW2Zs591lQEgDc+3p0xIqNZvHIt5ESbw3IjhCjq19M5RWfrqt6jOi9lBrpGuvKG434raAdi1M+hhZCebbfacaS1RpyVNft2KWrGzRehSCvkmMk/zirDFmaFm90gXPKBR+rnwIjzKj/JsoTUBFJOxO58sSK06h9NVlzWPc4IwdJsPH1+2qRRbRK1NKHk1SXyRcT/gLYOX/tdzaOGRtURn4wdmrBZxPDbyXdfugxbp2OK0/cmnTRsn3AQc9OsBzr60FJyWwIbl38Md9ouXGJ4Nbx1dS/8LtVzD5JPe51chX7gOoPWf3JijHwV9NR8cmsWpe4uHcjlu1tUU67NYIcqsOgiSpyEHj6ejk89Q5wsjNzR4/PR5ZgrDTngweMc4lfLshQCiconfPmL9lQb8WZpQVrPDK/S6DTqincdTbE8NWhtXcKCKtfzYtA2Ztd8T7TRLNSer7pBjEEJzITd+iRZEQuPXtAo1vunI0AhTsf9oSzcYXv5JvG1LyrURUC+W+OaEPJjlm/Sh79KaDOUs4nl3bw+qSbhRaa17ezAuagaxjHskQCcE/0ji+u7ajHH1Qb7de0JYpY29WvE5E9CrA2Y8tBdZr131aSH+huIBeoeXEjdLBccgEBNFQBpS29TjEp7sRfcyzUt/eVebkXeCyjbJ8KrYAOsSuEAbdSzksGdwGhp7cwicl+hXI+x/kJrWxWxA+sE9S8vZGiNUd8BZoYsw0Ld6koUzkRA/JUiL7GSI3aqo0xvyMxN6p94wX7OkpDVs9m+hKJ1veL96KgJZWLacjhyM85OmwePJk/adIGmpKjdJ8HqDu8f/N14X4amXwE6B2w1bkClvjA57Y6YdJfMV2Q1T+jSC1BC4mkvK0rsdOji98Do3wVKApugJt0ESW2oRycXJ46vgFzQ0V9z1VG9vhjovVCSwqQfNknhs6O/SxiCXQYDBmgwkYW2+lzQzvkEFRTkhGkuTol4zirZMz8guFaKDeZS7qcA1jkqbKPVVbXykC/nNyozkzPWLKVPOrvWlgbuaEEtVRa/GGeb6w9rwUhctdQoxxt1hozQB3tXyQkoUCpGJ7hRT4rwdDPCshXPuXV1VYcqzoTqIH8DZ/dpiHnvJzDafx3KWDCmYNTf2promnRUMe/g5SpXYYLWFM5Lb3jO9mVTc7gs8mBtd4XuYV/y+Lkh8YgbuJreDTj+rGjz2H72Dp1Kg067JmCViQwx2+CqZ5krTTTBOMQDvW40cLa3njo63UPuBlyilF1SGyq12L5YxXFXdlZ2qDBQIgmN5SVgOxFyn1egapUD4f37m49wLNnwKyPkOFrRJlLSyn24XV4+ivdsqpzD/BvDYsGXa5f1UeM7ubcEFkb9GIcKil04yVVAcZ0uCCVnEnmdptLTaKsLT/uOk4erRI6liO59Vjvi54SyrztR0nSmutwHgFLdaTWVgPljG73NDhYC/C6waxQl/8/2hdCXjhpzA/Tk+M2e7Yck3ci4V/Bto9KnnZzlscogBGFlOPAxP38YiSHxvnKtoYHcPfhJmqU2zhkHanRymlqT5gid6r7JXAliozBjwBDa2Z1thdoB7n9GQHQdIJjH95kd71JPV81gNXtk/cCzoBYi4jfvQkHiqSl0/qsNnqs245lMd+lRKenKXSZk4rEH3hL64YYwDANz64sRVvUertBM8vnbw5AekrAnX1+yKnxaIiUBcezTi5edTn6VZXuOt1BbSwnZctL7u1fj/WPXrJYunpe5KHrJoJpyZ2va2oN7t4CoXi0FrUTdKRaIU+mNX4gK/DfHVvze5N54LREFBdGk03BpoyYNw9B6k6q3mtiQQXn2Tx40i6/ULYlRUazB9cFdsuJQAkbco04cLO+BA1K1+f1R7qARq/h+24cuiT9HFQwfvnexjzJ/Ayb4bqpntCo5+rAtkW+WwP6/1CqFLtnyHKZX5f/kKTHQPj63/n8D3bBru0O6bHfuF2gpASwQzqepSPj+qeXcs+5gkapku1b2BygcgUjeLWQ3w9nVu8iDeYgf+fiGreMIr77bDGunW3bHlJ35eRTunjphmzm/mKVmmArxOUdNH4/kjKCcUb9P7Ba3SsNo4lRF5RSw2i5A5lKJJIEC6c6SVzZmT3ZvWBpNgCYXmbL/6FjfsRxReDDLdGVqy5RHzug8M8t9IEVT/gYIngrAWKB7rrVanOfwdTohBOYRYoinioYh50qHwLuYvVf3V+Z7+Cttt9qI7IPgzJhFxL9jRm8ig+UgbUd/7XtNnT/8knRHdImkpDMgUKYpr2KfYqoYq1WIB7yY3zVOwJqcsk7ERcWS3XTS1wzIw+oUJwb6bxVBdDHbgJUZIoT9jGXktqAAsyFiQbexBnqclLRggGkefDV6VEtX3NSrJ0spaMqph7YpxQHXkyd+bn1RLjpKCR8fs6+xyeUaMi2U2XoMoLK8hG3fMJn7tvjznhYDgldBYtNja5JRCeUgGMvUV9aYfMGXMkqdBGCCJO/hDDNilSWoj9ndL+fDCPHfo+YTnqQ39j6lYPEbQ4NUOLwjb30P256pGEsytNQKoO7vsTALGDsqAoobcl7hQtf8dTBFQt8GHJbwnssZAu0uRIlZe2aPXVm8R6aPILZ0AyvXYQIgA7L+cMa0dVdodMngR3ZdKpdlm6P5d2WyhzwSaIrAy7i0ESVIS/j0oyjzYoODovKWbjUle7bOr6A+qqERQVMUhP9HQw/L4o1c5ZeGf/wlCdNmEmapm3X1z6Qv0EZ0WujbxQ/GZSP00JzgEKe7kJr/SRUkBkM8L1NYucpdJ0R5upcApcciN5hgb+MdTUqgpzqJjXz9ww9Yfqzmjf58U8Um1BUsoeMEoapvKTYAxJabza/vPGncy7+NJruiM1368GRlqkCJnPe0pW66bE4eHRSRs6mFYw4VG/PjZ60shEGsW63pcKz/ikTl99amhUke37RFz/xW60QkC28fVj/y7oVB0IyYBPZXm0vHp9/VPg9Tprbnz+WwAXFciZHh4rNOAc/zNzn8IxboaOZmObrWPfcicbUPKIw82t4z6zsWVPwJa/4AxaeT7tKLU4FwDHcfXNlA7NLyXb6DVLcOW5Mz9c7Q+f9z37kdfEKhC8LOjXG+4njuoX8diOmyK2sqNGfKboEMANmDSxlcK64BVZag/y27Zvi8w+Y+xw9iB6eh/7Bi5wu6NZV+9/vfM8EfGVP6lvFfyVsuOEDPhAcjNiypJ7w+gXWM2uYfx0o1X/QsDXMmU6HKfftcp2889aTAWZ2dX6CLL4cE+oTniKVTMM752z0u5SU42klcplQmcmlPsGXvp2iXG2ngL39sYDji3jCUzpsRHDsR2ck2nPAf0OYfb8RehW5a5/eqo8C/EWZrdIQcvrZnZ//2ynYSFCx4lQhKTPaZOjQ9C1TRlqlWE7oUmiIMvwBR57po5kJn9zPVGgxQsmgaEoEg3Ha9aPkdN1XKxWp6je46HEo+v23mlk+T6ic43CE42CmTW4DsNsGFOZZzYT7k6fiRGYhXDyXk4nFjCwU2deVvi/B/b9MEQv+AJcOBkREFBYY2DPSUmWnJl9Fw9R/cxSKKVk4Y8odOAb35Q69xXUxHIpCk+haleLh/5eQd5dXzQgq9UyiCb9A6cZAHQ6SD3brRtjQZvUTrgxhsp/24EdkaSvou63NRk0aU2sybSZ5T/WHxCGbg3Oq32nIrxaGC6vfoKXC0vHg1fyF0Iqkf7Fe0hVsBEgoXDekgGXV2/1G6ZaD89bKUNGwY1pGY2wUiYG/EFaZU/MViEUGwsc/vxayHavrV+SiTqPdnMCvpjsMLy+WnsxnjxaDBgUy/zZPKnRvRT7sfF/ndFu7ipMD6RzWGcjVTIeHGu8ladTk7oUQD18xJsH47xkPQYvnh+DQDHbcPopkTuZgebmbVQpvAVIKBL2WNmNpGpGBmnTY9vOMYmvDj5HZYM1JjL4cIGurZPUvvvmh3H73trZeKAXdfwm2ZMbJyKYthCp/PyoNnPnICT0fMLxrI37aZ+OKfoEIy4C9Kf+PclNLuVidDIjROKmo1S5yePiLZ5ICDDMW0Jwxsm4yzuAs6E5cJ6sqUCc1jGIHCgV0lizqqb/iDd7I+Za2dIgh2o+wPBSkgbBClO/50z//Sjwf5PvFALF1MZYmP5Bo8VxQXIM+TQ464uoX3MrYR7BbPkIIHwtghTlOyV6exZ/euhu2cMaU4Mp/UsK5qt0OoJl3iek4m+cvB7V6nsJU1Tu4XBjErkw94XcOA4ehTCsHltwGyLgyZFZtjRSqZ+dmVhy7DOF04q2EMj5Kmpd/pjAzuBRhRPp5Siq5AVlRTdR3MU6HTiL708F6FzfBN0P8no+TX+PBdUbvcQigO/oJ3s+WMRRW7yeKEENfbqcW7R1chKzfE11LJwNbvtlIreGXwydu/zTJ5CBfR4n6ez4/eeCCzs9jL8iP9f4FhegEHG1ps9veE2MJmt1weu6sdGtlXHQ7qKlB8LH/8HV/8/WLYr8l1MCai5sfqM91Wr/1MWeyc3m2t6ALq3sgh16ZlACoUvE512ogTgXkj/jqJdfms7c4EMnL6aUaJlGSYMyhbHrvX1Q6AEwv2ylh3iGPOe+lQv6ReFw5eEuQTPgC6/oCz4+pxFID/24D6CYTgc0GRctDuKGHsI/dOO2OpoKouOhSSc/LCe98eG1KF/aBJnksIGw9N+pxZJJXgHdjKYZi/xtoFpNoyxYKGk2ZsrBuXrHE/4KlRXrdqd+LEVYy1gzJCOn0WpRDXsNUTZ7giwyEmvm6d6eNsOFKpkF+HD0HIaMR57fwYjHrqYjr6/cDhH27d7GA88GT1Z3KSsyF19CToYPPzeJ0HytapVysEk9zSiEc4bGD/IG0shvSpaP8IFclXp20tWYMWcV4XTKO10FvhIHSpETxZv3IaLNWISVFmkvR3DjC3Vu36tASoLrhUHfP32rm5hD+Aen+daD0PAc8jRobTEpnB2qQezf60INKEdAQRK/XGWgQq4uTg0hxT9a9wlYkA8wSVULpbQAhhfKho4bdYhlEyX73yKCvA+aasmOFXp7pYk9FMd89fyFs30bQ6hPZtc9kgouZjQIvGs5S3z1/sgFcZbdsgKmgwcJAx9b2P/asA5xFx3zYTIXmtEdaeI/7GXWGpl5nL9G6I0n+1O6CtbBFoV5Nz+mS+N5+m21wZ+2ny5bDtxauo/7i+OKTeIkGE1K599LQfDWCUxYxhagTD5OdRhLzZvsnlPS/ZKI9zQmiMlBsYsaOJKfgrLNWMFlthVhGEYxMxTUCs5+u41kkCT20rm3tU/tjOyaCYp1T1kE6msrw+dcQiUbpv5ir5nzGmEJchjgBMoVMjv/SABCYzKhsxfqzzrLWBudqm2xfW1OPyDLEy+HXF/UHB/gJ5Eu0F6by5CzGYDVkzLzaY/weXtLKYTQ+VMhc3T+5Li+tDi1vmP87dDsf6+EwOLnEY7RvRZRF1dGTp4Hfr0cNdUNxAO0AweUyXFc9qsda1Bw4ypmw7nu6kjceXvmRHba4Fe9m8O36IqLm8MAfQv2czzIvaNplGKxR6Yp7qLOsZag8qNcxaVNhF3Ey5fcMhCV+Xo9KnjCyFnqaKvziIszBoJ2ftqYOBm1gIPKoRiAQYAc2qe0N23uC3aBBbF9fZQnqbium9cZKGznJRg/DknO1RTek5f2AVwUE3xv9gkImQUqMA1urQ2z8G2S4E/yZD05JAArSiqQtbskoabXiVewmvHiE1Xo4YHOZPtFv0OptTC5kA1fUFqF7Qx6aDtPG8gnK/Yrh/cjN399bPGUmy2nJDf4ltCexBFk5pVKSnBNhKr5e9zhwN3oKzeaRcWZgoLU9KU6mJaHo6n1RGy4WiAEeNJx1pqZUuwnULmhwDDN1dhpO1hUcKilzuwApETljsAE6HkHcJIzXfKIr8TbrJRf/5yqnNf5xz3SxkmlMUSV2g7l7XFaDnb2T3lr9e5X5cCer9wuJdIvha4YqcNBQjM66yFEnqlFusGgOKrZscTvXanXHVYt3uXg5LJyUO6E6NeGBNHuUOZSppTIoo3g6BgIxRD8xovX7I1xMwJ1lMeuZsVmS+qID88FzOQVMtH8n4UUOChXLlq6RPVsutjjchUAMc8t79BvgC4cf8nhB2+PsybquQvNkk2x+nkqmJXXfPRn2xFINSOYlpG8SCLy0Ujhg9ie4qGGwgoXPfhvdUAKNUt0RNq0T98CRM/YHmTGBVbBx3yftf0t1ZwKw5lzUhQ7Q1yjUElEsf4IgSbJ465GriQ+OP2KTXV0WTrHC+ZqhROzA/Ky9CqlQjK5qqDiSfIOUW9WR62rhMAWYt303FEWiMrQ2nOu4YOJWJeTOaafBBdYK8HYxWMEVi9z/tuVCccav7QFaDpmBEtUzDkVOw/7uoj3sC8TfcFcCCHGVApd1GR996skqCd9Q+rrt3qLHBJhcLIwjoRzSG2hsz8zUoR5THN7PnQzu2xaNCJrCgh59OgoXr8y6Zw1acPY/b7CD8tDFtbilHlRVs3tTDhdXW53JK7+RDvr80zDuwYbkBFTTCCh6V+v5VieafxeiZWOk0ERgmw4Te5A304+X+eajf4vFEHlfiAHK0WSYjhsNW1slPqL/AAz7zWrxqm+RsThyqw9kf+hWWl9TYGXXWkzi5ifr4tCRl4f9z9sMZaHX0YbnRK0iYzHJxav1FJJwXjLrlo1kbCXNFAAgl6y5EMVg71NgmQQ0ymKp7ACOXUZ9fZeXuAGT00UMsTtWweygblNAKzft15zbXkmPAiH+m5sTr2C5sBbrHaGS4wBUFvjgNG1dBLsAlbvTYoK9hbuP97u3yXlfojEgPzj9h7XkdxhsxFgXGlSGf6JHfMWonforzE0fCzBGgY6mKIEMCYtpl/S7fbB+ESmgQXq+Scgd/vRHaDGqZoN2SCBeQjhGBtfoqgf/RSu4RfUImCdHmmiNc0ivi08DyR9VWnBg3fhxYZ3qnwF8yeOMBw4YiLyd4SW2ubKPC9lw/lf52kWpAIdsFfocQC/2fUeTZeSH6GR12wwGIeF9KW0s1XlAct027sX5qxlYGAuZPcSsOEPUe+Tt6fF8m54EdFSlZJgPhca12cgDh7+wKoDtfMplEGSOk0mWc1rUYR4fkRUpK9sZOSU9ug6hzdkJoPejakQtNE0k8TXVu+NdMk7xPcqtuWh8NWwkfs5oB7BfkKfj1opHPtGvJTPITPgiomoS/dhlIOtLgWlST+dmVhxM5Ej4hxtpSCvK41sVJFNUPZafTylFVfP1GJbf60hDH8jz/UZ1eNjxOSLFraRyJ7qtWgTp9Vkt9sCVFRJ7r6VtOGcf5URyImwm4m6WP3nHBH6hOcNAdYZCnPmSGv8OqWpCvpYBZpeDChfBhcskpZ6cN3HsD7glzdDEa/7BuMUE4BKTt8wfk1apr9JL1cgNDIYCygF89JRyHj+9Cx8NnMMd+pkkJnbs4hTDEaU4TlCNX5g28SSpBqs4SPUyadjbWCPCD3NlwKE6+o+NnxMOwC4v2P8ke7BemBxaHyKN/WDv8mwIOXOnMjj5NlX95+86fNX06iNTzIALruiKeJs4GCp6sQ5AIvPaZabHuu0txQycvY0zRx5/ZrYW/IhRDhF5IdHHJmoZfV+B8fcB7YRrVEpniSL02u70mvH+dGFUN2y+CrZxdyOcrfOhobu33tEQmed1z9oERgooUkDOjWoQu5AzDgfgjE2vIkgNPpvsZ4EHEu+N58b/8FzjS/twSjXiDDb3LHHn+8hNzGTeyHmBJ12gTHrQLJ2FC79GdzS16THzTkXYmOj4gWVCTD2x5up5uIMFjTul1XLuJO4lYPxxryOuuDB6BTj9gtkTHQ0Cy4+/LJ6KnKA6y2T1aZLEyM1LHSWuzztbWA/b2E1CwYZgJdGmWbzPElOBWkNSpoOoqyn4X39239H62AgvmhaNwimudx44SGdNMiNbrURSFtd04/rN4vqm8qpNUvhdIwuSDHDto9hNhOGZaAVyNtdIc1iS/PwXzzffxDN43roK//2f3A8x/RXlwZwdIjKRcWXZjS8KXG+0O2o1W28kS7V9ovBhyb4kfJlHPKzm9iLn1EdJQxr3date9Zv88Ux3Zed2Ibon+UEMSJ/xW0vW4YPBR4I1QwJZKDWLTrVfDtz3YYur4IGi5JO95h1kzNV0e4jyL23Nfx/jGs8x8Q+0slbLX17JHKh1pzIpOjbCcw8ue0dDifEX7HqubdvTGvno+465v5ijleVjYAejvVwOQILolbvkskKYd36G3fBAUQuHF/AIaTAsk51DtEfe9KnvqIQCGVJNJBTLVOASYrA1w3GZHlbHbDJAZFxWJDDn86qU3SYoP4WnIjAA8cj4AMo3FSp9abE+4WcHqwgHetiBAqVAlOQ6FzWDH9WpG9KouSwC7dYZl17m7WGozqWfKAsH3q2atLh7IF9a9bphLt8OvAk21TdiN4cyYz8u+tx2DATr2Rkj+JnYyqohTSzTmBCkvq1ullUUsU3uxvxDMFXQWqtu7PqvFZas6ZosZncxzEzK9cIOsAMkUB5Pd/v6RrRL9HFHy43YqAgSSSQZcCJLfMDyxzzSpGHF8lJR8O/7ypwYNHqMJxnciRKv7/7BaBuvMZYv8GYfsg1HIWayJyhis+1WWgrktVPopFnmpuJL98A4//OJi1XM9TS1EES28VIsWF/QJRgSRduetPvwmaS/979IpkJU4pIpzbleUBLv0yZ+epb74naoYEBQ1CnIqW12kFMMdrWiG95vNmR2xXgypL1ZTxraylEZf0oK3auiBXzyImEdhoLOxdBW3cvRceMEL+QzlhlGG6Tl5kqUrUcHqWA9aCMhwOxP2nYZXzBXcZ3F2b+V1dPBvbMP661LNmx+wHFUyh7Hvg1DrFVz3jqBsw+j/wyPZ+0nYuBSqDpB5cWhTJXOGZW74z8gy8z4tzrsXmbEtv76CLGCI12xfTsKdfNhKyq/5gJFxma5IPPIQE7ZSIiBaTamoaRvw3Dk6HePiP8/CU5/JJLmxpmzKCksiEelHUwdffRsLk3nF500OkAM5lyOaS7jnMkcKJd2VJE51rr6em7hBd7JdbiG3TL1bXs9o4n9K4GbZP69OO5Ymsl1+JIMZozv7MKXbsjhr8jPikwUW+6TvREV7N9p/I4Z+NvFBjfD8pXMaetOB5nqbuqGk1xchdNTGvapp5flKE3Qcrt810I9GQo5+WOlETXB4bVvl9tRr5acr1934ELX5GmihfliYmHVXtbpltr281VeMtp/Jr/NW02a7SOEKVDNsBcYFxZPISteSO48hIwGtpOkcQF0wUtc2fffSjsoLE/nNGrT/wFRDVxElZdq2mlLJ4z9P8ZFQfsw40bS2vTM1aFaA1yXOyzogU3wg52UGNk5frmYMMr0HcGlAw6xTspVg5gJfpMeO422xdsjjcJ/EUmGPT3Xe1jXUXqzwRKfT808LsU8hLVWhUz/poEdpQZRdadHzGfATBCqNLAsOyXOHPto4VfUy09p35XKAQO1wIAAUOEy0vMxPXEFt4o3FLnMc7DiwhCoL3PJ/lh2CUwvN/n1E3ua6KCj4Z7PzHYkgXQS+YCm9cMXjWJDIAYhuIBZK0nx6oigQ035LHvZ228hJLeW+nY3SW4ehou2i0nDxda4c5r42mHhL6nI/4F8Reztm4oJi5OqgETNo15V4Npe0EMjCkmecwmdTC8kZ2vrqiBqSBlNHgmOmHxU3YSv28vibI88wUHvK1WzZ9n/x4JEHJ5DVwliA2bCQE6GeNk8FEnWQ5hOIxjUsVApXrtejVGqEFf4zKeG7Gq+/4GX62teEBloTX64fOgQgxRGtePBLj6Cs+8Xr3gTLjYjTXNLQwmo5v/bGkyINQPXLtHWq+zsBvRXoq+PVwgYc8aqbWhNO99KNVIoE5akJejJIAEvd8cUPRzhQhdBrOX4WplJjIE9+L9gOfFU0158yPLwUcXVIbe0qvTvlOHmTldNwp/LvjyRl5U06G9tDzRpCphC4E+Y1HdGQG8JD2cgp/BGTPzdreitRjEORG4fgyAceJrW1wsy4usAuCyikbBvPdkB7nWxsts1kkoStW4x/bnC+kOb6yGV3ZnI3qV57WMAcqHO6epcP2cjj87IvPN22DkoKylsEWDuR11jaiAzCok9bTESQZj7j0z5adt1MAci51fOSxJmns0XIUQsEZrLzfEt9rr3UJT9jcx/m0vgpPQPOtvyj40ruADP2Ll4SaDDmeEBVCTD0Cd36g2EELc6wie+qUMjWljUHPkgUd4Udm3IpcKZNcpiSnMilUV0ga2DQGpgEzDiPslelchhD9Knbd6EFszsRLWBHdbcE0JEGhYaXeARQlVoDYTe8VLf9xcjPsjbZV+84ILhbXZiYgSTK3buy/vG/vHru4T5yrOAlGtCFp1/ie07Vi7pTH+ELFNqFgpMIdu5Hr/XmSTfwb0enUVBJlChAdFsXxwp/z9ktO2ThbKEf/uBZ+/gT8nsnxnf/OHQo9Xv5nx///bEJaWND5rfgusK6YFRU4g8fYIO3SGw3YQ+ZNfULuUZRNO+RoynzQ+KMd3qbqVQHxqfCJ/e4llD4Zrq6dWDmX7jKXEDlBxLcWoSSD0LFGHqSkflmQ0IwIN+n/eiWnJ7dBSse/3/wf4ixbQeYrVAz++uMs/a2rzfI+QrxhcEBGvKMVvpzQeeJh8cWY/2/gf3rJsv0rm6Edh41QyhvsiW/Wlb+NUnqHFB6ZsiWNMp5ZpQUCkkVZA9sxM1GbZ+84DQ4vU2D/QlQeJC3qTP6o3MkmufzEyyiy+JwH0MD8SLJxaN+gePwrGzaVsJVnZ71RGo1sg/7KOGx/JiypFzucXPRkF6AChRMVCm/+iLaLAgNDGqh5iaQwW9wWu/AJWK8xQBA+7lS83rE6Of3zLK+NFUxg+tn5ML0wV29Vc37evy1rdTJuudiRV7nII1wE6DAiG8BBQKREBCaIElyMjRJBiv6xjT/xxGmZZxYQPz+K3f8mCF3NTC/v2z5utJgjQY5c/Ba9sjyihSqeE11YlEkYW+i56d1IXult8yQbYrxKqZyd/GVkYQxeVYa/7HbtOtypX6av4Cmb+DkHYKrHcHepI3y1BeIwRpd870OyT2nlAbYmHwtGHgqlhqcxyK23sK9QCoBQgsgmx3QubFI4aXr2/5ouFgG0sV+PCLOwbEH2kC7RdnniW1IwxF+Yj2tgdfqyCMgussXewjvCgpR3K5DEw1FxnX/vcVF1LvutwjQRi3DXpzlwJoM+Vor0NsHSiZDB0aNdNKBpmmvKL7so1Z7KDaL0FFila5OiehTCYIfn1lL7+X//SkJxCKIyPP6Cr/r0t+ZNsJchAFn+oz1br3Kncf1YqINcgz/Nks/XzGEv0SUMsJYZBnc9PzTMPtWLc24fGIXTHd/7wvneRRCNeW0fctpYr5mkXa8mH4iHdxpWfIIX8CPUlPsya1QQjrfNVjvB1DhsgoRNafDZOwurrBqkue4zWAvfTlYdoxzHEPCJXLyrmAyVc8xv2EsWHlW+YMsh3u5jeKWZaFzQj9QPGm/x/wbLy2zGJXyyfpOqQN4x+kQWJb+mTw3RG0jLFQviWC2YNOBrDg5E8aRoYULoDjlNyKZ13ahkmTu6P/T77gzCgwlGpB3VhHvjU+uWl0Lo3lMkrrkhL0oQiaSt6xOFMyKx+kdCv/bfGjYHI+YQC2GbYNr4SEyi5FyqDifLpqeMCWZqkfMSFXyy9U/+31GfWLx/r++hXTJ+pOBRDz5A3+ILNj3GBwUlpt9ILGA7ZLlYhb047qRJJhEScE6yi3vflQW8FPVujyOdobRf7Xke4RtVbPbX5fEXX9QYm3GU1fl+IuX4fwerYS7yQoEj3xWPHAO2lgZyQbF6vleGDQnTDxCjdeU1CX4WM8uzGfKABDoCH/mRpqMnG93lAvSxsCxmewmk8llRDA66SsAgQbanY3l4d6Am1la8XaZEUyKZMLhaS6S/vZ05ldf7Km3Oq/LPgz/l2DTTNyNeD6HbmRniFQdkCRG5MhYuvgeKH1plC5RceMHyB7dssZpDVad9Mgc6aGpLwYB2C7tYn1p9SguAnnuINpIR2D8yqbgOvM+Iisi17OqiCZR0X3LU3WHmMuoqGaSruyK6nPgcCe2PrSdk7DjqhHZaNdYnpYy6kx88VBdytmyACBuxrv4/Uoba8FNyK6jpxZGOxU5xXgbqOyyJ3mB/f+Gc5OS3Yz5KIvh0XZNUh2zy3s3QB+c1vloOfM/aDgJZMDIbjS4QcEiDKnKPiiJwS6k0BzKdo+eYFoHhFyhoEUz73HVL9vXiihYXzUy51e69i/4G+KZ91Xv5UqiMu1z9K+paLxDfDPe0rmhDE5cG06SY3Faf2o5WmTG8Z+wxdfNmdxvSkELkyOyEcx0wXD0+xIMcbRa+HCW6iP3nyTI2B79ENC0iMv33h7uBPM6BPRdtvhmEAve3FJhz191OuoOOW4wCqk4gNj+bH1tm+yw4JLEzTz1GuIBXAfGgY8RvoXOYkJqzdOoST5fu+HDoiP2Wf4BcS4y8buheXhU8tsrLZFM7uBZgGAXfxvrjfGpWoF4SYnHH9GVJu+4WiWeRx6HJyD+eXay4FcAVG6YQQrv0ydJbUqvex44vpzcElVDCbAt8tYtKOdvy4xS5R8M/bd3JWnN/OlhVckorwU6OOD6BAUnu9Kd0mhKBnN6FQepeU7JgxZw9KLCg9YGAsOhsn5Ke5rqLHY4/fTlo6J459NdDALIRKqU9NzKmDa6S7AnrEulHcdWZ5tRf8uwM9hahSww8LCYMVgUYB/l9rZ1v/tI3l8jXCkLf2ujHIBuZalloAicwGefqZN4Xvt2cVB29oMKIT8y5o7Q79Cxh0CZwUaVKxwp6JyCP5i9CwVqND3DuqJdHVrBnKmRNOjh46/WJGpwK17kmgsCwtA6HAgqpyiY2n9LSkx+WZvy+tO/wIGRGuZhWrU6sUH4afECrJUTJcqhC2gQsln30InnpkiHDKvv37CAsKyDta7oKMiQwVdH94qfl1D+u/uIH4pEpJ/Ff/8qO62be22BWvxQKEjXCmwOqMw7oYe5mi6AbWq3wE72FhcYO8NJ/2bLstOq8ozXHVoxvXkc/R6wKZtamLF1gdkJexvcsAFQRCETxVQkBnOLEqctpxzQKG1vnWuDEfILztON5K3XDM4VxFZ/AZxN6yEReEgEbI3OyoF2ZlJ4ujqP/30t9pfwq9Ix91D5ph1217myOrMruCgk5ZDlsdruDfNHTBpu3DNnTM6AQf4JZ0Gqs/9KC+CEpsKX9JvK83n2V4haGUdUut01klaiP4xi+i/LGmiUrb1JnUzaomFvK97gsEG9E+t0evch7oSVSPAOuDxIGY4vRG+xSj1l6IPuzdcBHg4jEH+73nZmOpaboaYaqEyk5Dk0h5NRpowH8ND2mTTZxT8gUeqprRFxIAzjYQhyljIhEYERf9xXAsmYulzngZsxSjgZuHZHrJfb4ZjfCuSMAJJBCzkOaaDt3fnAEoX4CiIOa8FzfogDJqDoSbYxuxGWqRwuOnwOIqmnffNAn+WK+A63beutyibzAaKE+AbcDmPd7wK72KZPOKxVcVNFSv59p8sOWFOqZ0Hc5lAp9mtvVjYlpcsvDPTd1FKRT3oShMUheYyiIGlNAu+LgwQZ6oc0gvNIbnQCU5bMsDs/hZ0NiJjNj9yoaXyOiIafdBIQFVMk5kQnn91ph9RXASVxTZc8//uwXC13mxRBOVZshlBC9Gk1nfJXPmIZYfs8I/OwikFAR0fCsQDxQuR8JXEcFwVD1pxNtlKmGM/SI6rcA/4CcAVlVD664VtydxAvO5iL5qbqmzSAj5bLJmxOfCzJMDtBTgJ2TmVqxYo5p+WnpwrtOOhL3xakCnG5+bdifKfsIzmi3ohbtAqy+A4x6wu4VUqF1mijFfVDnNL65vT0F5WpJO4zAvcgZZ4EAKR1rinbJNZ+O5SbIoVzTGVXvxGgasvqcdDUyMlV1i3/YK9i2TWA2Y7/+dE8gH9pfVbdiTw2f4Qfh6QbOwlEOoLKK0JuIVHm02XoBouZ0AFVjtcQdE1jlFGToZPI2eD+3Iu4NcYNRx4EzgyAdBxQPd3SxdTGS9blShstwRmcLT3WmqU9h3jjlU7l7cSG+kjS9hcfRJfV9xL3nZLlQ6FwCLsYYkLFcE/NpKW2DS85wDchHo09GOMGPGI32xdiifRak9rj4+mfAdMps2W66+XPYtf1a/l6bvW/iJHmQzfzh3v8ZHoIDx69MreS72veQ1oOfN9+3wA6KQF1RwVajYkOJHWridjHPOD3mC347bxx7jfV5vC6wpVNHGKD1BpPhPEPfVifAHq+JsAnwvmtQCk6yQ8L+Cy4AZK+MAkvAAIIAXvbNen6rD2fquNwJVsc8D2TXhEcWlrbRKfSwQABD0ORF44MqbQ7boyg+r+g19Hy+JJAS+ecHLtfyZf0FSiJim+F7EAkuUaG8ZSY9cyoP8uRbPYJkDMdBvkHFoS84MH0ccK8YddJcTcEXfrXqzsnwk6yEx0Sl7z2smHpNw36Lxs8Plix3/6bhIbKSh89VVXHQSMrcDwNWWmZjeUBJY9TFUz9s+S/vB/XiCB/Z0iT58BKfdNuQf8hnRD0cWyTMhZ8NPXwfGFSz4xACVzOufUVXhW742GPlbmnBAX0iruDwPpF7eaY6N5+rJNssRX1I5An31dOm2f2mzjU4wxfxgyKp6Zr2lmFSiwls1cqy+GBGAhwerlpKgXnecuy+KDurJpUXgqS0KLcqq9Q3zJ1/5K5lg75EZT9rBByjciCi1Dr+FQBi8+QAdvztbZgf5byQhH8SUMksOBcpvcjYrcDQX4UStvTkize0gr5TaVSYt2jTYbYtGMNNaFw8mASkaPFF2W7EgAAgtUYYCFyvX9OQr9x+P0ON5HWW8Vn6QhsDpta/MzOmzma0pR8iUbC6mt/g8TsiiUjaRrAoYXoxn3pB2dCPPc45dzIjbePwdrBjOFptC/ki5hhHzMM7oHvY2bUJSRpKml8keRqrlfP0enE+N60EYEZfjRqEidUKauYcigVDvn8lfzpfpcgydBYGv2p9I2jFkMMP42SEGwltpGzw/cEc2dUO+TPHgRMRbQw+EiGj6Yog4NHE8LUNKrcUs5zJFZbxR/lPnSIQgva12IMum3LS7RtjsvJVrsiD56exV2nlwV1nXLDqsBCVz78NZMYBT/JPcV792dnGhtn/lONIql1cjeU/HhIdTF4eqBC4Ljp9/rlzFmSRMaKkCuKot4DK5P4e3a/MkKn+DleTavzVMmDJ+wqPC4XEZBvTfnQaoRZ3CsPG/SUngWOrLC36rXsUDUpypUpChcTYeM32LjhOLqIXfaXi5zaZKIXTcpMTrV32MzNs3tFpGwztxjP5/QN5jPk7zewcGvomUK8rU+53471xWk+xDGiAcg83VvToeETmTNPFnMic8+KjHCyhcWD9TpenP1aLC6e/2HdsJIMJ35dGf98BhBnRnXRLDbVl01N/DqKRkUgn64CZfj3uPoqY0H1DiCketL0m0U4cHmMHIWsFQlkLRYArkxiHMY+QymslrJwzM7PYYgwHpowg6KLEkKXMQWMqgk/SauWDcQMcNuAMDnddXXb9Pb80fbPgAujqYQZGVrzKGGvkxAr5bNpbMrWiF6WddTP5mcK39Uje0/JpWnX5cK5gT+DMOwWSZzK1eStzOC/aLGE6qaUfrxtMeMcvU/m9bB8qGl8wkThAObSIfX1WtfTZ5lh6CJk9piEgxQ7F5bxXDUy5/nVKVmGrhReGG1eWkWxygKKlkJn+jQFs6Xu2KT9Za11MBTUAI27bbE0oCxMJ4Ll1TrdSnNguCDkCkEKrPWxuPeyeLDE5xk+3n26FCzD4jAzN3mrsI8ocoBBmMuOZBoN+OMfeKVH9mIaEARgS6UalQfDBIPmr0uQ/+cNd2WqsFED/qdpmizsohsVaOnC4pT2jU1x0WiMebudFQm/wiuPEfWUwNbrS3yUP2rSg8AP7CKB23TQsUkFRjqVSpRHs7tZ+6P4XpOqePI0DWe8aMstY4QHidERwn38OorQSyyFW/2DUfHosMzNyXcPtUwbFPY/eWRT5cACfKP/vcCc+ZmzKQIlxFXYffIwqW5nTMflEJmhjTAKvUPkDBa+bgI/9fy2a+Mvq1oOxFR18wlq+xIl1XN9/0w0UlJ0R4KoI9gdpI1P9WEesZqjzdE5miyl2CkH93gA8hoKVjg/Q0G/SDNG+XHb6JZ8cwppoJFju78TqGBvNqHL41wRyIo1F1J53zKtW+BzFLcsVSxOo6kn+zrPSL6f96zj+UpNiNTRLXp00Vt5EFCBV+o91nKLQJMDB09NIknZQ4N8CA22JIpvTVtIZog/qPIk7jikHkD9TUFVI4y/X+HJ56rwAQsKnUK8/2+Xg1s6x4cL2Kv6cl0e7uLb09mBm2AtMn+xfdyPxZ3lidZpIUwbg00vkyrGgWNA6YiHqtyaWGziEsdZESTdOif4CwAvp4jXSAqVyMUNYhOP8s+EOQjfF70S2YWHeTnlVUTugdy+RFjoIhSF2iw4sEpNAhPJB9BHsjBvGLZfThEDHrJQ2bnbOUO2CnAS1HvsuCicyFrY9Va85BZY8wKnIIcD5iNeCEBMl3fTRkLASFYsYxWEr3maIxCw9Rnz0ADnw35lAMlUAiIJsutl0ygYWw63iZy6ElZ00tWv02n4r0r5/xahYCE7TD31qLMnvI/R/Rtsg0Bnw8jfxxNLp/oS0f1ZGoTE/kvx8DO7nmjasGyfRy8nTo2+whNvUmeP/HOTZqGzQhj4ZkA9d5IkgHuyq9l5hJbRNaPawA2b6kEhgK2EMvduRmtNV/ioQZzCfmG3R4cfqb0tUjrc9pGE5y30MZ4QuLWj04yWD3ws/aNpedvE8bAWaJ7YZ+/hPOCpZ4jxaRf+pnslkuXYZrXyh7zS150CiSgoBdKCqUHHmXP8kF2TAyoJezZlmbZOT2na6YHxr+kPOlEsrw1O7cRgejYhbmZYcsEC/akvh3/Brssttv0gzqPEvFq7hZtfLpIjaYSm1xON+XmTO67CGhCwec1TFABsSt/UEOcYbID7iz7gn3L7iAT1bpiTnN6jkaE0klW4kgmMY0M18lKWXshkvJyAJXBwmyNO6jC3kO+12Ac5k2NWjZkKH7UO9ogczmeQHkacpVbIDQgqMbduqOKKHvoAvXZyu7e1/jcqA0VOvbe9sBoM9eF3T4rEo9iIsrSlz06F2IzqnmjAFyCsttEpuPcps3fHtqcWydvY9zaiz0VTUVGZLpp3EzNzzRuUcoRzfgdqcXwJ3yGoXg8QIvTGwuyCG7ZWNfTqw+A7ZmvSaYh8hYiwFXNVBhJyxsXCUG7rDjSTSQ4oSr0WqtT7CkNO4zqxcqJ1yO5JMPbpT4FH3jF8KsKel7HrMsvrHfEUTBxE43sykbiqHwmuY5LztixY2XfzdCIhg7T4xQrOs+RSyQsKr2Dhq3aJJ+5pHTJtgaCynEjwmHGv49QWvsbR7ClX1aC88vCNoAS5k84wLuYRDK0WysIDfSOUgwhqtsCAjDZmycKi6k2qrU5xvej9thlz/B3T9vddRMoQutxHn1Xag5BIIuuUVLkP/ziCleiYRGxgN30s227Pj3OkCYLHA4sydwZVPxw3WvmXnPve9bitzV1CwYtAs4o8zmUX6eqZvzwRUdzz3z23azYwip4K/7sUMvRhA14nVqtuApYJsEDmFPypOL98CfS/rLXd52v4ZuQ4PNad5eAITL2EimO94sa7JjkOybuR5+y3RepIc6KncskjVpB26+SX8EVWBbpzbi7Vx5NNRr+MLsurR/L+eoOK7Xvggl+U3+wX0S5uJR/hWjOsvSJR8xzs3iEzH0JBpOmJ8Sri70Yx3ykJenOE9sVeYRxu1zN34WIB+p8E9tkwkKWSM4i2jEK7rxmL2v/dhMXT3hHxDF3JgAs1IHXjvh2RFTgsUKo6s+GtAcpBqBSUggNXb/EayhD+wTvuZhEkBvnSJdAX9irYhm4Xv5e1YFJuOER+sBwAqDVuhd+OUR9pFK/B+lIa+j5fEts6snHd09+c92lkuV5A40xDj8bqVOP3bsHgM9QfAyk5Z6ze8MyZOiSGEpemddiOtb2/zJb/nIhLfYsVtborT4aozdQ8ymXOz7lii97Wo1J6UkGuvaavZAiC0Re+nCGOn2NDkBd+BN9JGR5p2hUW2hDrI6ioEuvJZ/77zbpkg1+8vuBZjOboyoEoRXh3eCWoft/iOBXyKoVaDguW7hxp+H5KRw+YcyAX0/ihh3eyrdgimPVtRvoYE6jhTpAI83eSj4U9V3eZ3rfehzicqr4jCvLRgjPXzWm8r9DA1C9J0l5MsTwJNsLyXpN1lCHwQZIk5u0GvirRNg5PEeRWhi7XDIee8fz1JCafNjcJab/abQn3odLguRgRsN11sKXqaeSDTNvSokXd0cgy9jom1uzP9qrWzRhmKcyWfzNCQzvNzGUWsuG1w7WulUk993h/f8tqnMiM5mtduq5VlRh+tBPZhPlZojK84BhtWkmubpBOUBsu5O/u/dS0kUTPJEhht1VjdtKLsYvD0rI3GzXP3IymeW2nUCzqdtmJylmulY92OT0d0B20CZNi0JqvIY8rbV7thwMsUimtlppA3JSZknbGGyXr+Xs8v2ks8zChaKogAdOZOnfC2mgPqU8wx1A2KJ5MYWpCiOXHZFIHQ7Dbufa8os+7VM6e7KibXGgYPC7QuFeOoM4oLq0mManqeAZ8yszM6w5pzE2q34w5AZamOigSkG9dhe2nZeUNXK0wQ4vFLzoLp41BgV7EUCDp93agjNrp4A2ebmiC3cmPttFFwCmRtrvzqxlRRTyNaiSd+max96Hg6KA8MEJ3UX7TPVvXayOdM+uCBUNm8LtIhVBj/Lmuo7PVXn+yzdCoC6ZDKMLtLowTgyA0ycjdJqCZ1WQi/h7dO6Q0MX0yuIHlFv2lN320WjKgjm6NSz5brTHrKjMH4LUdv37/ThPdHVb4p+koB+2h8GZwuaMJLIXo111DzKZc7PuWKKusH8QzX5zneuPifnj6LQRDDagU+IPzDbNn6n8ptGAo1xnt4qsQIobtTvF13xZvDfyIpOSbrxqFOGQhR4VwVGwMZ3GrMDZxnT+EJRu8iwHTgHDlzAxeXjnvkn7NyaegFLT9LCOkIVMvf4wrpXX+uN9P3Mmv6heejyk6unScmysi8/tBLzN43DrdZaBfT/t2xmedL8QX1+qcz5e0JPU+dKk4YwRKPh6tC4tm4mWZPjuIs1CT8uRC2KGZHZYwjDtPWRsY+SMzH6F5sjhGVmNM+cTzORBETyVd8Q+xMKj9IoZd/xL5IG4qi7KhVw1nnQvFdanxoKHIwbrX00P0aNPZp9xzPAvLge2YN+BKO0KMCfM9QkIdzoczciHRdxOXa+wSxOB+U4z3tcp6ldYOOF7wp0W+R7knrepQf6gKhyVVKvi6UYQ/k87oD5Qhg7lqxu8u0eSM0jaIUlfG6LDa/CdwiX/1ysEWu8/wvDbw2QqgWGYZt6vc8ieFyVqrrJszA2mJqqxGXI/lXrjc9XMXjoC0FzMwALJOnQES/ATBFoNl942MzzEoLgRFrQl/ORBllrOgzsM3MN1EjL+gvAOi/Edzq+w+kUI5MNvl9MESK5tnzne/Vt2GpNR8q9faaP/1fb1qyf78AACkXdboJfdDo7N7PImfBWrd3CeYnNO171jHR78DgmPfD0xjqreAVLTjCXsodDwcKN3aWiBipbTx0yhx5mvD1hNWfhgtwtpNn/UTA7ODNNV9jUbXBnUjWsZjYTIcJI7AQH48quH0jOv7PnKGKILThIQjvILcAH7LhPF3oRFc8PMgOxE3DWOpS8Ws2qXXjyfO0XPkZLtWW87fRUniz1dGNZOApHZ1L9YsbP57kVsaw7ue9JGwnjSVFy5SNTLg3pISg9Ayay8al8aEMZoAR9WXLsbc6FHSUA1sdgz/im3Lsm0S8f3YHC4aAKkAtFusqFVivrezZiPqkguhwm8LVZ1bNDlY4hga8ao1Q3dKBWqz8Mdt8MVatnVwm5RWaJhEReqnH75zv3InlcE2WO62FJF5KMPAUMfdXLkbsPjnWI6wq7ggmeZACn8G3CDbV1exyk3vaqP0QX6tMlJ2kv1kBnSD/P3qruMVaqAVkQGt2tK5XxcxUtd0zyzlFGGCvYc2Wt16wy2V2z3cLTPAq91JndRirJcZgU9vS8BvfcE2NbXFsEEF9dJMzjFN26ZRjGVWqWpydkRsB3hQjEzSmDHsIAAA4Y9doLoiU6Z9M0i3U4PSK+U8fNoSSW7zYA2F9OJBBFHkIVplMsfc6tHbOLqGLFT4zmShRBLZr7hgfJXvVLwOvKx1GXSvDRmbwCZ3v1nfix/ZQxSouc8+eT8bjhtaZuD+sa8OutJF7Vk+mzAQ+i91B6RRfeM3C/l0yRey2IGrtW8QgutBVPhorsg7d4GAM4q8zQsbSQVlZuLQeJymBH6pW3aevnX6HauA9PFl/6HbB4sTQE2+FxI4BXsXnBYgGS7Dc74JOybW7DTTrtZaBs3+kAGcI6Oe0yycjtL1QoOcyvm3yjBjlps9CgAlfjiA2NjuQU1h5I2TIEvv+4FKhb2T1bdSN1gpAvVGWIWaN+BZP++C/6DR2AMCOsJoBC2GLNJrcOKfDZRRxXXfjbJ1NsoXLFwDjeRYIhLAkZvHiC5qkHz3NqhudvDFPVDZpAp7XmiSUywYiQVWqhjREmtuKCZupIBA+O2IIiVLNcKnJ2kO8xTjG4xeg0LcriHIQpFu7EHWlSUZAi+PeXVjAIlPEbf6564/hMjP6WhWLpwlMkEfL21+gAAGeEEvuh0dnSaUG1eio/uWMnaGnwmuW3UjdZXCXCJIwJPX4BfY5K4reuh5M/gR5UFhYxvke06WLCiP9ENPl1Y+Ipu4LqdgsOKnip7y3PHJgkwrFzBF52fTrKOqFnC7H7HwxzsO31sRhEO4SCGFuARY4FGrUylzupmnmTdJmh0FmBvNd98zfzZrwNkFa/sxCp1/Cjdi6GZlOjXxNdiq6CI845N4Txy0Zm0UjO99ypXagWRIBc//3e1yf5RUWOLFm0oKSa7sWM2+pXOSzzivGJEIdL8/PUft2vTlet+mW9IjvEYnK1Oc4kJxn2B4/1EmGATticANLe14cMK3DuFXO5qZGDcTxVeSBVJRrPEQCo9Iwj4rst7+Rg+oNWIQ4omJ+l50JRucRGQDmwAWAuHVvNiSpa23tYlX2jKDS6wd/xxhLt7DdPxr1dnv7VEyiswkDnuET5J82q8XO2yXPVw07Q5B/CvSwCE49AK8yKJHJae8Hb0Gwqp+4zggFsAwLY/BLdshNHG5BJzKUgQwBTk+GGr0cjQAJly8L8yb3TIBBeodTHaZyxqtq8UQkuFtlkgfbjBkXL/1AVmgEEv429K+Z4vU5qDsHCbzcKUd4X3z+NJ5/LaR25y4zGKAujkVImUSNKZZpgpdueJrRrnrCSJ1koUP06oyakR+6VM6FXAzwVaOqoIfw2cTXFI5op7NUJAk0Dmn/b/2osBd7Htq1D5RUd0e69OddPXKQgZzZzCwpYMdxFCrVLZx6XGagUiF/prZDgGnrPZmjul4RGiR0MMcEMC6M6RNyDIIbJ/exwUd4Oh/HCvBVWl7qUTvWi1SxMwVI5nxC6BJ6hQORHqkBhEBwldHmzSdohtjtBJDvtLPgINRCAMDr/yv7My2Ht0RrUpqGKcuxjX8dBHyx5W6o4okREXgpPVjf1v5pzizOFtRxr9vyGsVKDv6PS2f5mjxHRKSWJa/SGlu5MTXnD/HGEwEkfAtl/RcJ4693XhMFZkV6DOlMh/TTWkxysjd2AUjO3aQolX3mk4C9YYpocXcPqgiDiw57pCqjYLhWZL/pWoglWS6+Df2XRVh1LfK8XXKe66NBo7Fo7P7WmDsksPGT483NpCPIBX0FGxX1p3sQLZVgG0L1W720Z+c4MjUI6nwegAATCZEQJSbN5vY4v2QMx/IMAlGqXDdoHudkXSQm/GfoA2gkrU3z1vPoUi/9JHe5HFteSQAZGP0Mr3gb1schMy81pBM7Dt85gMiAjFgKuXAhizSW5zjyE1TimmWJPUtCQNfDmStDiETIj++KhZNUjThu55JmpwkKZdvRdiebKx1AqBX6Ez5kMD4n50WbKkGe+6g2GYyByQhySUY1KAWHUdgDUbUEtWGP2HVkkPuq8SfhoFl8zGtsVxWFGV8u4CEQulM5OBV3/FpHaqdDmIXpWKFwQCqDvc3H9RjVnhiqtIny8fbtsDhPNN1YAQaiEAYHX/idEanMD9X85lau3YI2hYwgLyBzodimR5W6o4okSO+Fyzdp2f/VZxYcTgCKeQYB0kKVm4FkROEhJpMi5mNduNhq4jsO/aWr7L0Q08Q7OAJWRVVRcs0TBwaj2vj80u3dpl5a0nYYGuMY0E24bHH9RC5IdaES6XjmIhFgkkffxQqXNpceulhYs1nezoxKPrfS8i4bDox+tk4QMP1T3XdW052NI4V4crA4Ak4sNa1IHU8V4yp4AABGthCrWAvbJlQ7KwgIl5NN+RVhLAZaB0AIC0SSy6w4OED3BjqrelYLMFCy5d8XP1HoxVEkW4cWNF5nbDZCnxh5MaOoJgc8tUGKoDiT7YGQ1Bp+lk/C2wEZ4F32EiR7pn1pyBQM8HzxPsvzHIwkkWO6IX+xD0wnkONRqSpxJ69q6yRt+eccLqrk1C9keB4Wd0XkIhO7ZiB/84Uzm0S6rAbnS7WnBGQNYVxa8jczp3IDE7BpqdDRMWwJv1RB+84gkRNf6lbo+A/TtJK+k2LPzW54ETS9IursbMTvH/hC/gpF3+c+nAkMVuAA";return i;})();
 let BSH=[];
-function drawBall(b){const p=w2s(b.x,b.y,b.z),r=Math.max(2.6,BR*p.s*1.06);if(BALLI.complete&&BALLI.naturalWidth){const k=((b.roll||0)*2|0)%12;ctx.imageSmoothingQuality="high";ctx.drawImage(BALLI,k*72,0,72,72,p.x-r,p.y-r,r*2,r*2);}else{ctx.fillStyle="#d9661f";ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();}
- if(p.y<-r){ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.moveTo(p.x,4);ctx.lineTo(p.x-6,14);ctx.lineTo(p.x+6,14);ctx.fill();}}
+/* 飛行拖尾與光暈（只在球離手飛行時畫） */
+const TRAIL=[];let BGLOW=null;
+function ballGlow(){if(BGLOW)return BGLOW;const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d"),g=x.createRadialGradient(48,48,14,48,48,48);g.addColorStop(0,"rgba(255,255,255,.95)");g.addColorStop(.2,"rgba(255,255,235,.62)");g.addColorStop(.5,"rgba(255,252,205,.24)");g.addColorStop(1,"rgba(255,250,190,0)");x.fillStyle=g;x.fillRect(0,0,96,96);return BGLOW=c;}
+function trailTick(){const b=V.ball,n=performance.now(),fly=b&&!b.owner&&b.st!=="ref"&&V.phase!=="setup",l=TRAIL[TRAIL.length-1];if(!fly||l&&Math.hypot(b.x-l.x,b.y-l.y,b.z-l.z)>3){TRAIL.length=0;if(!fly)return;}if(!l||Math.hypot(b.x-l.x,b.y-l.y,b.z-l.z)>.16)TRAIL.push({x:b.x,y:b.y,z:b.z,t:n});while(TRAIL.length&&(n-TRAIL[0].t>420||TRAIL.length>16))TRAIL.shift();}
+function drawTrail(){for(let i=1;i<TRAIL.length;i++){const f=(i+1)/TRAIL.length,q=TRAIL[i-1],t=TRAIL[i],a=w2s(q.x,q.y,q.z),b=w2s(t.x,t.y,t.z);ctx.strokeStyle="rgba(255,255,255,"+(.04+.30*f).toFixed(3)+")";ctx.lineWidth=Math.max(.8,BR*b.s*1.5*f);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}
+function drawBall(b){const p=w2s(b.x,b.y,b.z),r=Math.max(2.6,BR*p.s*1.06);if(b.st!=="ref"){drawTrail();const g=ballGlow(),q=r*2.3;ctx.globalAlpha=.75;ctx.drawImage(g,p.x-q,p.y-q,q*2,q*2);ctx.globalAlpha=1;if(b.st==="loose"&&b.z<.6){const m=w2s(b.x,b.y,0);ctx.strokeStyle="rgba(255,210,63,.85)";ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(m.x,m.y,r*2.2,r*1.1,0,0,7);ctx.stroke();}}if(BALLI.complete&&BALLI.naturalWidth){const k=((b.roll||0)*2|0)%12;ctx.imageSmoothingQuality="high";ctx.drawImage(BALLI,k*72,0,72,72,p.x-r,p.y-r,r*2,r*2);}else{ctx.fillStyle="#d9661f";ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();}
+ if(b.st!=="ref"){ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=Math.max(.8,r*.1);ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke();}}
+/* 球在畫面外：夾在邊緣，箭頭指向真實方向 */
+function ballArrow(){const b=V.ball;if(!b||V.phase==="setup")return;const p=w2s(b.x,b.y,b.z),m=16;if(p.x>-4&&p.x<VW+4&&p.y>-4&&p.y<VH+4)return;const x=clamp(p.x,m+8,VW-m-8),y=clamp(p.y,m+8,VH-m-8),a=Math.atan2(p.y-y,p.x-x),A=x+Math.cos(a)*15,B=y+Math.sin(a)*15;if(BALLI.complete&&BALLI.naturalWidth)ctx.drawImage(BALLI,0,0,72,72,x-8,y-8,16,16);ctx.fillStyle="#ffd23f";ctx.strokeStyle="#0b0d10";ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(A+Math.cos(a)*8,B+Math.sin(a)*8);ctx.lineTo(A+Math.cos(a+2.5)*7,B+Math.sin(a+2.5)*7);ctx.lineTo(A+Math.cos(a-2.5)*7,B+Math.sin(a-2.5)*7);ctx.closePath();ctx.fill();ctx.stroke();}
+/* 小雷達 */
+function drawRadar(){if(infoOn||viewMode===1||!V.teams||V.teams.length<2||V.phase==="over")return;const port=isPortrait(),W=port?46:96,H=port?86:52,x0=VW-W-7,y0=port?46:44,g=C.sg,P=(x,y)=>port?[x0+(y*g+7.5)/15*W,y0+(14-x*g)/28*H]:[x0+(x*g+14)/28*W,y0+(y*g+7.5)/15*H];ctx.save();ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;ctx.strokeRect(x0+.5,y0+.5,W-1,H-1);ctx.beginPath();const a=P(0,-7.5),c=P(0,7.5),m=P(0,0),r=1.8/28*(port?H:W);ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.moveTo(m[0]+r,m[1]);ctx.arc(m[0],m[1],r,0,7);for(const s of[-1,1]){const k=[[14,-3],[8.2,-1.8],[8.2,1.8],[14,3]].map(q=>P(q[0]*s,q[1]));ctx.moveTo(k[0][0],k[0][1]);for(const q of k)ctx.lineTo(q[0],q[1]);}ctx.stroke();V.teams.forEach((t,i)=>{ctx.fillStyle=kitFor(t,V.teams[1-i],i===1).main;ctx.strokeStyle=i?"rgba(0,0,0,.75)":"rgba(255,255,255,.85)";ctx.lineWidth=.7;for(const p of t.players){const q=P(clamp(p.x,-14,14),clamp(p.y,-7.5,7.5));ctx.beginPath();ctx.arc(q[0],q[1],2.4,0,7);ctx.fill();ctx.stroke();}});const q=P(clamp(V.ball.x,-14,14),clamp(V.ball.y,-7.5,7.5));ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.arc(q[0],q[1],2.2,0,7);ctx.fill();ctx.restore();}
+/* 特寫資訊卡：右上角小卡 */
+function drawCard(){const p=CAM.foc,s=CAM.fs;if(!p||!s||V.foul)return;const t=V.teams[s-1],kit=kitFor(t,V.teams[2-s],s===2),w=Math.min(205,VW*.46),hh=54,x=VW-w-(viewMode!==1&&!infoOn?(isPortrait()?70:112):6),y=44;ctx.save();ctx.fillStyle=kit.main;ctx.fillRect(x,y,6,hh);ctx.save();ctx.beginPath();ctx.roundRect(x+9,y+4,42,46,8);ctx.fillStyle="rgba(10,14,28,.6)";ctx.fill();ctx.clip();BKS.draw({x:x+30,y:y+99,q:.54,dir:isPortrait()?Math.PI:Math.PI/2,a:"idle",k:0,wide:p.wide},p.look,kit);ctx.restore();ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.lineJoin="round";ctx.lineWidth=3;ctx.strokeStyle="#08160e";const T=(f,c,m,Y)=>{ctx.font=f+" system-ui,'Noto Sans TC',sans-serif";ctx.fillStyle=c;ctx.strokeText(m,x+57,Y,w-60);ctx.fillText(m,x+57,Y,w-60);};T("900 15px","#fff",p.no+" 號 "+p.name,y+22);T("700 11.5px","#cfe8d4",t.name+"｜"+POSN[p.pos]+"｜"+p.pts+" 分 "+p.reb+" 籃板",y+38);T("700 11.5px","#cfe8d4","體力 "+Math.round(p.stam*100)+"%｜犯規 "+p.pf,y+52);ctx.restore();}
 function shadow(x,y,z,r){const p=w2s(x,y,0),k=1/(1+z*.5);ctx.fillStyle="rgba(40,18,4,"+(.36*k).toFixed(3)+")";ctx.beginPath();ctx.ellipse(p.x,p.y,r*p.s*(1+z*.12),r*p.s*C.sp*(1+z*.12),0,0,7);ctx.fill();}
 /* ---------- 人 ---------- */
 const PHC={};
@@ -1192,15 +1368,26 @@ function drawNames(){
   NMS.set(n.k,{b,n:nf});const y=S0[b];P.push({x,y,w:g.w,h:g.h});n.d=[g,x,y];}
  for(let i=L.length-1;i>=0;i--){const[g,x,y]=L[i].d;ctx.globalAlpha=(L[i].pr===2?.62:.42)*(L[i].dm?.45:1);ctx.drawImage(g.m,x,y,g.w,g.h);}ctx.globalAlpha=1;
 }
+function labelPill(sx,sy,text,color){
+ /* 小字半透明標籤置於腳下，不壓身體 */
+ ctx.save();ctx.font="700 9px system-ui,'Noto Sans TC',sans-serif";
+ const w=ctx.measureText(text).width+13;
+ ctx.fillStyle=color||"#fff";ctx.globalAlpha=0.85;ctx.fillRect(sx-w/2+4,sy+3.5,3,7);ctx.globalAlpha=1;
+ ctx.fillStyle="rgba(255,255,255,.92)";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.lineJoin="round";ctx.lineWidth=2.6;ctx.strokeStyle="#08160e";ctx.strokeText(text,sx+2,sy+7.5);ctx.fillText(text,sx+2,sy+7.5);ctx.restore();
+}
 
+let BA=1;
 function drawPlayer(p,seat,idx,kit,o){
- const g=w2s(p.x,p.y,0),q=g.s*p.cm/181/105,lf=(p.z||0)*g.s*C.cp,A=o&&o.a?o:pickAct(p,seat,idx),me=o&&o.me,hold=V.ball.owner&&V.ball.owner.seat===seat&&V.ball.owner.idx===idx;
+ const g=w2s(p.x,p.y,0),oc=idx>=0&&!(o&&o.bench),K=oc?focK(seat,idx,p):1,q=K*g.s*p.cm/181/105,lf=(p.z||0)*g.s*C.cp,A=o&&o.a?o:pickAct(p,seat,idx),me=o&&o.me,hold=V.ball.owner&&V.ball.owner.seat===seat&&V.ball.owner.idx===idx;
  if(!(g.x>-g.s*1.6&&g.x<VW+g.s*1.6&&g.y>-g.s&&g.y<VH+g.s*2.6))return;
+ BA=(oc?focDim(seat,idx):!!FOC&&!!(o&&o.fd))?DIM:1;ctx.globalAlpha=BA;
+ if(oc&&hold&&!me){ctx.strokeStyle=seat===(mySeat()||1)?"#ffd23f":"#ff2f2f";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(g.x,g.y,.52*g.s,.52*g.s*C.sp,0,0,7);ctx.stroke();}
  if(me){ctx.strokeStyle="#ffd23f";ctx.lineWidth=Math.max(2,g.s*.05);ctx.beginPath();ctx.ellipse(g.x,g.y,.52*g.s,.52*g.s*C.sp,0,0,7);ctx.stroke();const w=.9*g.s;ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(g.x-w/2,g.y+.36*g.s,w,3.5);ctx.fillStyle=p.stam>.5?"#6fe36f":p.stam>.25?"#ffd23f":"#ff5a3c";ctx.fillRect(g.x-w/2,g.y+.36*g.s,w*p.stam,3.5);}
- else if(idx>=0&&!o?.bench){ctx.strokeStyle=kit.main;ctx.globalAlpha=.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(g.x,g.y,.42*g.s,.42*g.s*C.sp,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
- const r=BKS.draw({x:g.x,y:g.y,q,lift:lf,dir:vdir(p.dir),a:A.a,k:A.k,w:p.hd||1,wide:p.wide,spd:p.spd,refl:!(o&&o.bench)},p.look,kit);if(!r){ctx.fillStyle=kit.main;ctx.beginPath();ctx.arc(g.x,g.y-.9*g.s,.3*g.s,0,7);ctx.fill();return;}
- BKS.print({name:p.name,no:p.no,team:kit.code?teamByCode(kit.code).name:""},kit,r,g.s*p.cm/100);
- if(idx>=0&&!(o&&o.bench)&&V.phase!=="setup")NAMES.push({k:seat+"_"+idx,x:g.x,y:g.y+(me?5:2),h:g.s*p.cm/100+lf+(p.actT>0&&/shot|layup|dunk|contest|reb/.test(p.act)?.42*g.s:0),t:p.no+" "+p.name,c:kit.main,f:kit.code,pr:me?2:hold?1:0});
+ else if(idx>=0&&!o?.bench){ctx.strokeStyle=kit.main;ctx.globalAlpha=.55*BA;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(g.x,g.y,.42*g.s,.42*g.s*C.sp,0,0,7);ctx.stroke();ctx.globalAlpha=BA;}
+ const r=BKS.draw({x:g.x,y:g.y,q,lift:lf,dir:vdir(p.dir),a:A.a,k:A.k,w:p.hd||1,wide:p.wide,spd:p.spd,refl:!(o&&o.bench),glow:oc?cbBody(seat,idx):""},p.look,kit);if(!r){ctx.fillStyle=kit.main;ctx.beginPath();ctx.arc(g.x,g.y-.9*g.s,.3*g.s,0,7);ctx.fill();return;}
+ BKS.print({name:p.name,no:p.no,team:kit.code?teamByCode(kit.code).name:""},kit,r,K*g.s*p.cm/100);ctx.globalAlpha=1;
+ if(idx>=0&&!(o&&o.bench)&&V.phase!=="setup")NAMES.push({k:seat+"_"+idx,x:g.x,y:g.y+(me?5:2),dm:BA<1,h:K*g.s*p.cm/100+lf+(p.actT>0&&/shot|layup|dunk|contest|reb/.test(p.act)?.42*g.s:0),t:p.no+" "+p.name,c:kit.main,f:kit.code,pr:me?2:hold?1:0});
  if(me&&hold&&shotMeter.on)drawMeter(g,p);
  if(p.stun>.2&&V.phase==="play"&&p.act!=="fall"){ctx.fillStyle="#fff";ctx.font=`900 ${Math.max(10,.3*g.s)}px system-ui`;ctx.textAlign="center";ctx.fillText("!",g.x,g.y-p.cm/100*g.s*1.08);}
 }
@@ -1210,22 +1397,24 @@ function drawMeter(g,p){const c=clamp((performance.now()-shotMeter.t0)/METER,0,1
 function drawBenches(L){
  V.teams.forEach((t,k)=>{const seat=k+1,s=seat===1?-1:1,kit=kitFor(t,V.teams[1-k],k===1);t.bench.forEach((p,j)=>{const w=(V.walk||[]).find(e=>e.seat===seat&&e.no===p.no&&!e.done);if(w){L.push({d:w2s(p.x,p.y).d,f:()=>drawPlayer(p,seat,-1,kit,{...(p.actT>0?pickAct(p,seat,-1):{a:p.spd>.3?"walk":"idle",k:Math.floor((p.anim%1)*12)%(p.spd>.3?12:4)}),bench:1})});return;}
    const up=performance.now()-FX.flash<2600&&V.lastBig===seat,x=s*(4.2+j*.92),o={x,y:-9.0,dir:Math.PI/2,spd:0,cm:p.cm,wide:p.wide,look:p.look,name:p.name,no:p.no,stam:1,hd:1,z:0,anim:0};L.push({d:w2s(x,-9.0).d,f:()=>{const g=w2s(x,-9.05,0);ctx.fillStyle="#20242e";const w=.7*g.s;if(!up){ctx.fillRect(g.x-w/2,g.y-.45*g.s,w,.45*g.s);}drawPlayer(o,seat,-1,kit,{a:up?"clap":"sit",k:up?Math.floor(performance.now()/160)%3:(p.no+(performance.now()/2400|0))%2,bench:1});}});});
-  const cx=s*(3.0+Math.sin(performance.now()/5200+k*2)*.0),cy=-8.35;L.push({d:w2s(cx,cy).d,f:()=>{const g=w2s(cx,cy);shadow(cx,cy,0,.3);const e=V.lastEv,ch=performance.now()-FX.flash<2600&&V.lastBig===seat;BKS.suit({x:g.x,y:g.y,q:g.s/105*1.0,a:ch?"cheer":V.pos===seat&&(performance.now()/3000|0)%3===0?"point":"idle",k:ch?Math.floor(performance.now()/170)%3:0,dir:vdir(Math.PI/2+clamp((V.ball.x-cx)*.08,-.7,.7)*-1)});}});});
+  const cx=s*(3.0+Math.sin(performance.now()/5200+k*2)*.0),cy=-8.35;L.push({d:w2s(cx,cy).d,f:()=>{const g=w2s(cx,cy);shadow(cx,cy,0,.3);const e=V.lastEv,ch=performance.now()-FX.flash<2600&&V.lastBig===seat;BKS.suit({x:g.x,y:g.y,q:g.s/105*1.0,a:ch?"cheer":V.pos===seat&&(performance.now()/3000|0)%3===0?"point":"idle",k:ch?Math.floor(performance.now()/170)%3:0,dir:vdir(Math.PI/2+clamp((V.ball.x-cx)*.08,-.7,.7)*-1)});labelPill(g.x,g.y+3,"教練 "+t.coach,t.colors[0]);}});});
  /* 記錄台 */
- L.push({d:w2s(0,-8.6).d,f:()=>{const a=w2s(-2.1,-8.5,0),b=w2s(2.1,-8.5,0),c=w2s(2.1,-8.5,.78),d=w2s(-2.1,-8.5,.78),e=w2s(2.1,-9.1,.78),h=w2s(-2.1,-9.1,.78);poly([a,b,c,d],"#10203f");poly([d,c,e,h],"#263a63");if(!C.por){ctx.fillStyle="#fff";ctx.font=`800 ${.36*a.s}px system-ui,"Noto Sans TC",sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("記錄台",(a.x+b.x)/2,(a.y+d.y)/2);}}});
+ L.push({d:w2s(0,-8.6).d,f:()=>{const a=w2s(-2.1,-8.5,0),b=w2s(2.1,-8.5,0),c=w2s(2.1,-8.5,.78),d=w2s(-2.1,-8.5,.78),e=w2s(2.1,-9.1,.78),h=w2s(-2.1,-9.1,.78);poly([a,b,c,d],"#10203f");poly([d,c,e,h],"#263a63");if(!C.por){ctx.fillStyle="#fff";ctx.font=`800 ${.36*a.s}px system-ui,"Noto Sans TC",sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("記錄台",(a.x+b.x)/2,(a.y+d.y)/2);}
+  /* 換人電子牌：紅＝下場、綠＝上場 */
+  const W=(V.walk||[]).filter(q=>!q.ok);if(W.length){const q=W[Math.floor(performance.now()/1300)%W.length],m=w2s(0,-8.8,1.15),w=1.5*m.s,h=.72*m.s;ctx.fillStyle="#0a0b0e";ctx.fillRect(m.x-w/2,m.y-h,w,h);ctx.strokeStyle="#ffd21a";ctx.lineWidth=2;ctx.strokeRect(m.x-w/2,m.y-h,w,h);ctx.font="900 "+Math.max(11,h*.72)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#ff4b3e";ctx.fillText(q.no,m.x-w*.25,m.y-h*.48);ctx.fillStyle="#3dff7a";ctx.fillText(q.in,m.x+w*.25,m.y-h*.48);}}});
 }
 function drawEntities(now){
  const L=[],b=V.ball,ms=mySeat();const T=V.teams;
  if(T&&T.length===2){
   T.forEach((t,k)=>{t.players.forEach(p=>shadow(p.x,p.y,p.z||0,.36));});if(!b.owner||b.st==="ref")shadow(b.x,b.y,b.z,.12);
-  drawBenches(L);
+  trailTick();drawLanding();drawBenches(L);
   T.forEach((t,k)=>{const kit=kitFor(t,T[1-k],k===1);t.players.forEach((p,i)=>L.push({d:w2s(p.x,p.y).d,f:()=>drawPlayer(p,k+1,i,kit,ms===k+1&&V.sel[k+1]===i&&!autoPlay?{me:1}:null)}));});
-  (V.refs||[]).forEach((r,i)=>L.push({d:w2s(r.x,r.y).d,f:()=>{shadow(r.x,r.y,0,.33);const q={x:r.x,y:r.y,dir:r.dir,spd:r.v||0,cm:182,wide:1.03,look:i?"a20":"s2",name:"",no:"",stam:1,hd:1,z:0,anim:r.an||0},sp=q.spd;drawPlayer(q,0,-1,REFK,{a:r.g&&r.gt>0?r.g:sp<.3?"idle":sp<2.2?"walk":"run",k:r.g&&r.gt>0?0:sp<.3?0:Math.floor((q.anim%1)*12)%12,bench:1});}}));}
+  (V.refs||[]).forEach((r,i)=>L.push({d:w2s(r.x,r.y).d,f:()=>{shadow(r.x,r.y,0,.33);const q={x:r.x,y:r.y,dir:r.dir,spd:r.v||0,cm:182,fdd:1,wide:1.03,look:i?"a20":"s2",name:"",no:"",stam:1,hd:1,z:0,anim:r.an||0},sp=q.spd;drawPlayer(q,0,-1,REFK,{a:r.g&&r.gt>0?r.g:sp<.3?"idle":sp<2.2?"walk":"run",k:r.g&&r.gt>0?0:sp<.3?0:Math.floor((q.anim%1)*12)%12,bench:1,fd:1});NAMES.push({k:900+i,x:w2s(r.x,r.y).x,y:w2s(r.x,r.y).y,h:1.85*w2s(r.x,r.y).s,pr:0,t:i?"副裁判":"主裁判",c:"#ffd21a",f:"",dm:!!FOC});}}));}
  for(const s of[-1,1]){const r=w2s(s*RX,0).d,bd=w2s(s*BX,0).d,st=w2s(s*15.6,0).d;L.push({d:st,f:()=>drawStand(s)},{d:bd,f:()=>drawBoard(s)},{d:r+.24,f:()=>drawRim(s,0)},{d:r-.24,f:()=>drawRim(s,1)});}
- if(b&&T&&T.length&&(!b.owner)){const up=b.z>2.6?0:0;L.push({d:w2s(b.x,b.y).d-(b.st==="ref"?.4:.02)+up,f:()=>drawBall(b)});}
+ if(b&&T&&T.length&&(!b.owner)){const up=b.z>2.6?0:0;L.push({d:w2s(b.x,b.y).d-(b.st==="ref"?.4:FOC?3:.02)+up,f:()=>drawBall(b)});}
  L.sort((a,c)=>c.d-a.d);for(const e of L)e.f();
  /* 發球等待：傳球方向提示 */
- drawNames();
+ drawMarks();drawNames();ballArrow();drawCard();drawRadar();
  if(performance.now()-shotMeter.rt<900&&shotMeter.res){const p=T&&T.length&&ms?T[ms-1].players[shotMeter.i]:null;if(p){const g=w2s(p.x,p.y,(p.z||0)+p.cm/100+.35);ctx.font=`900 15px system-ui,"Noto Sans TC",sans-serif`;ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#07120c";ctx.lineJoin="round";ctx.strokeText(shotMeter.res,g.x,g.y);ctx.fillStyle=shotMeter.col;ctx.fillText(shotMeter.res,g.x,g.y);}}
  /* 終場彩帶：只飄一次 */
  const cf=performance.now()-FX.conf;if(FX.conf&&cf<7000){for(let i=0;i<70;i++){const h=hash("c"+i),t=cf/1000-(h%20)/14;if(t<0)continue;const y=-20+t*(70+h%60),x=(h>>8)%1000/1000*VW+Math.sin(t*2+i)*18;if(y>VH)continue;ctx.save();ctx.translate(x,y);ctx.rotate(t*3+i);ctx.fillStyle=["#ffd23f","#ff4d4d","#4fc3ff","#7dff8a","#ffffff"][i%5];ctx.fillRect(-4,-2,8,4*Math.abs(Math.cos(t*5+i))+1);ctx.restore();}}
@@ -1242,8 +1431,9 @@ function skipShow(){if(S.phase==="qb"&&S.qb.t>1.2){S.qb.skip=!S.walk.length;if(S
 function hostIntent(seat,d){
  if(!seat)return;const c=S.setup;
  if(d.a==="input"){if(d.seq!=null&&d.seq<=INPUT[seat].seq)return;const I=INPUT[seat];I.seq=d.seq||I.seq+1;I.dx=clamp(+d.dx||0,-1,1);I.dy=clamp(+d.dy||0,-1,1);I.sprint=!!d.sprint;I.at=Date.now();return;}
- if(d.a==="act"){if(skipShow())return;if(S.auto[seat])return;if(!["shoot","pass","tackle","switch"].includes(d.act))return;INPUT[seat].act={a:d.act,at:S.t};if(d.dx!=null){INPUT[seat].dx=clamp(+d.dx,-1,1);INPUT[seat].dy=clamp(+d.dy,-1,1);}return;}
- if(d.a==="rel"){const T=S.teams[seat-1];if(!T)return;const p=T.players[S.sel[seat]];if(p&&p.sh&&!p.sh.done&&p.sh.q==null)p.sh.q=clamp(+d.c||0,0,1);return;}
+ if(d.a==="act"){if(skipShow())return;if(S.auto[seat])return;if(seat===1&&S.cb&&cbAct(d.act))return;if(!["shoot","pass","tackle","switch"].includes(d.act))return;INPUT[seat].act={a:d.act,at:S.t};if(d.dx!=null){INPUT[seat].dx=clamp(+d.dx,-1,1);INPUT[seat].dy=clamp(+d.dy,-1,1);}return;}
+ if(d.a==="rel"){const T=S.teams[seat-1];if(!T)return;const p=T.players.find(q=>q.sh&&!q.sh.done&&q.actT>0);if(p&&p.sh.q==null)p.sh.q=clamp(+d.c||0,0,1);return;}
+ if(d.a==="combo"){if(MODE==="ai"&&!S.auto[1]&&!S.paused){if(d.i==="one")coopOne();else coopFire(d.i);}return;}
  if(d.a==="setup"){const t=d.seat===2?2:1;if(MODE==="net"&&seat!==t)return;const tc=t===1?c.t1:c.t2;if(d.code&&teamByCode(d.code).code===d.code){tc.code=d.code;tc.xi=autoXI(teamByCode(d.code));}if(Array.isArray(d.xi)&&d.xi.length===5&&new Set(d.xi).size===5&&d.xi.every(n=>teamByCode(tc.code).pl.some(p=>p[0]===n)))tc.xi=d.xi.slice();
   if(seat===1||MODE==="ai"){if(LENS.includes(d.len)){c.len=d.len;LS.set("bk_len",d.len);}if(DIFFS[d.diff])c.diff=d.diff;if(d.rot!=null){c.rot=!!d.rot;LS.set("bk_rot",c.rot?"1":"0");}}hostSync();return;}
  if(d.a==="start"){if(MODE==="net"&&seat!==1)return;if(S.phase!=="setup"&&S.phase!=="over")return;startMatch();return;}
@@ -1263,7 +1453,7 @@ function applyView(nv,local){
 let snapBuf=[];
 const pk=p=>{const q=v=>Math.round((v||0)*100)/100;return[p.no,q(p.x),q(p.y),q(p.z),q(p.dir),q(p.spd),q(p.stam),ACTS.indexOf(p.actT>0?p.act:""),q(p.actT),q(p.actDur),p.hd,p.st?1:0,q(p.hold>0?p.hold:0),q(p.stun>0?p.stun:0)];};
 function makeSnap(){const q=v=>Math.round((v||0)*100)/100,b=S.ball;return{k:"snap",tick:Date.now(),phase:S.phase,q:S.q,clock:q(S.clock),shot:q(S.shot),paused:S.paused,msg:S.msg,msgSub:S.msgSub,msgT:q(S.msgT),sel:S.sel,auto:S.auto,pos:S.pos,
- evs:(S.evs||[]).slice(-6),ft:S.ft?{seat:S.ft.seat,idx:S.ft.idx,k:S.ft.k,n:S.ft.n,st:S.ft.st,ds:S.ft.ds}:null,dead:S.dead?{team:S.dead.team,idx:S.dead.idx,st:S.dead.st,score:S.dead.score}:null,lastBig:S.lastBig,events:S.events.slice(-3),
+ evs:(S.evs||[]).slice(-6),ft:S.ft?{seat:S.ft.seat,idx:S.ft.idx,k:S.ft.k,n:S.ft.n,st:S.ft.st,ds:S.ft.ds}:null,dead:S.dead?{team:S.dead.team,idx:S.dead.idx,st:S.dead.st,score:S.dead.score}:null,lastBig:S.lastBig,foul:S.foul,events:S.events.slice(-3),
  teams:S.teams.map(t=>({s:t.score,f:t.fouls,ql:t.ql,st:t.stats,pl:t.players.map(pk)})),bx:S.teams.map(t=>t.players.concat(t.bench).map(p=>[p.no,p.pts,p.reb,p.ast,p.stl,p.blk,p.to,p.pf,p.fgm,p.fga,p.tpm,p.tpa,p.ftm,p.fta,Math.round(p.sec)])),
  walk:S.walk.map(w=>({seat:w.seat,no:w.no,in:w.in,ok:w.ok,done:w.done,p:pk(S.teams[w.seat-1].bench.find(p=>p.no===w.no)||S.teams[w.seat-1].players[0])})),
  ball:[q(b.x),q(b.y),q(b.z),b.owner?[b.owner.seat,b.owner.idx]:null,b.st,q(b.roll)],refs:S.refs.map(r=>[q(r.x),q(r.y),q(r.dir),q(r.v),r.g,q(r.gt)])};}
@@ -1272,7 +1462,7 @@ const BXK=["no","pts","reb","ast","stl","blk","to","pf","fgm","fga","tpm","tpa",
 function interpolateSnap(dt){
  if(isHostSim()||!snapBuf.length||!V.teams||V.teams.length!==2)return;const rt=performance.now()-110;let a=snapBuf[0],b=snapBuf[snapBuf.length-1];for(let i=0;i<snapBuf.length;i++){if(snapBuf[i].t<=rt)a=snapBuf[i];if(snapBuf[i].t>=rt){b=snapBuf[i];break;}}
  const f=a===b?1:clamp((rt-a.t)/Math.max(1,b.t-a.t),0,1),L=(x,y)=>Math.abs(y-x)>4?y:x+(y-x)*f,A=a.d,B=b.d,ap=(p,o,n)=>{o=o||n;p.x=L(o[1],n[1]);p.y=L(o[2],n[2]);p.z=L(o[3],n[3]);p.dir=n[4];p.spd=n[5];p.stam=n[6];p.act=ACTS[n[7]]||"";p.actT=o[7]===n[7]&&o[8]>=n[8]?L(o[8],n[8]):n[8];p.actDur=n[9];p.hd=n[10];p.st=n[11];p.hold=n[12];p.stun=n[13];p.anim=(p.anim||0)+dt*cadence(p.spd);};
- ["phase","q","clock","shot","paused","msg","msgSub","msgT","sel","auto","pos","ft","dead","lastBig"].forEach(k=>V[k]=B[k]);
+ ["phase","q","clock","shot","paused","msg","msgSub","msgT","sel","auto","pos","ft","dead","lastBig","foul"].forEach(k=>V[k]=B[k]);
  B.teams.forEach((t,k)=>{const T=V.teams[k];T.score=t.s;T.fouls=t.f;T.ql=t.ql;T.stats=t.st;t.pl.forEach((n,i)=>{if(T.players[i].no!==n[0]){const j=T.bench.findIndex(p=>p.no===n[0]);if(j>=0){const x=T.players[i];T.players[i]=T.bench[j];T.bench[j]=x;}}const o=A.teams[k].pl[i];ap(T.players[i],o&&o[0]===n[0]?o:null,n);});B.bx[k].forEach(r=>{const p=T.players.concat(T.bench).find(q=>q.no===r[0]);if(p)BXK.forEach((n,i)=>p[n]=r[i]);});});
  V.walk=B.walk;B.walk.forEach(w=>{const p=V.teams[w.seat-1].bench.find(q=>q.no===w.no);if(p){const o=(A.walk||[]).find(e=>e.no===w.no&&e.seat===w.seat);ap(p,o&&o.p,w.p);}});
  const ba=A.ball,bb=B.ball;V.ball={x:L(ba[0],bb[0]),y:L(ba[1],bb[1]),z:L(ba[2],bb[2]),owner:bb[3]?{seat:bb[3][0],idx:bb[3][1]}:null,st:bb[4],roll:bb[5]};
@@ -1285,21 +1475,29 @@ function mainLoop(ms){
  else interpolateSnap(dt);
  if(MODE==="net"&&!NET.isHost&&NET.joined&&NET.color>0){inputAcc+=dt;if(inputAcc>=1/30){inputAcc=0;sendLocalInput();}}
  frame(dt,ms/1000);}
-function frame(dt,now){updateCamera(dt);ctx.setTransform(DPR,0,0,DPR,0,0);drawArena(now);drawFlash(now);drawFloor();drawBoards(now);drawEntities(now);dribbleSound();updateHUD(dt);}
+function frame(dt,now){focusSync();updateCamera(dt);ctx.setTransform(DPR,0,0,DPR,0,0);drawArena(now);drawFlash(now);drawFloor();drawBoards(now);drawEntities(now);dribbleSound();updateHUD(dt);}
 /* ===== 記分板 ===== */
-let hudAcc=1,infoOn=false;
+let GT_=null;let hudAcc=1,infoOn=false;
+/* 兩隊目前得分最高的球員 */
+function topLine(){const f=t=>{const p=t.players.concat(t.bench).reduce((m,q)=>q.pts>m.pts?q:m,{pts:0});return p.pts?p.no+"號 "+esc(p.name.replace(/ Jr\.$/,"").split(" ").slice(-1)[0])+" "+p.pts+"分":"";},a=f(V.teams[0]),b=f(V.teams[1]);return a||b?`<div class="scorers">🏀 ${[a,b].filter(Boolean).join("・")}</div>`:"";}
 function updateHUD(dt){
  hudAcc+=dt;if(hudAcc<.1)return;hudAcc=0;const bug=$("scoreBug"),live=V.teams&&V.teams.length===2;
- if(live){const[a,b]=V.teams,ps=s=>V.pos===s&&V.phase!=="over"?'<i class="pos"></i>':"",h=`${flagI(a.code)}${esc(a.name)}${ps(1)} <b>${a.score} - ${b.score}</b> ${ps(2)}${esc(b.name)}${flagI(b.code)}<div class="l2"><span class="clk">${V.phase==="over"?"終場":qName(V.q)+" "+mmss(V.clock)}</span> <span class="sc${V.shot<5?" r":""}">${V.phase==="over"?"":Math.ceil(V.shot)}</span> <span class="fo">犯規 ${a.fouls}${a.fouls>4?"★":""} - ${b.fouls}${b.fouls>4?"★":""}</span></div>`;if(bug._h!==h){bug._h=h;bug.innerHTML=h;}}else if(bug._h!==0){bug._h=0;bug.innerHTML="🏀 籃球對戰";}
- const bn=$("banner"),on=V.msgT>0&&V.msg;if(on){const h=esc(V.msg)+(V.msgSub?`<small>${esc(V.msgSub)}</small>`:"");if(bn._h!==h){bn._h=h;bn.innerHTML=h;}bn.style.display="block";}else bn.style.display="none";
+ if(live){const[a,b]=V.teams,ps=s=>V.pos===s&&V.phase!=="over"?'<i class="pos"></i>':"",h=`${flagI(a.code)}${esc(a.name)}${ps(1)} <b>${a.score} - ${b.score}</b> ${ps(2)}${esc(b.name)}${flagI(b.code)}<div class="l2"><span class="clk">${V.phase==="over"?"終場":qName(V.q)+" "+mmss(V.clock)}</span> <span class="sc${V.shot<5?" r":""}">${V.phase==="over"?"":Math.ceil(V.shot)}</span> <span class="fo">犯規 ${a.fouls}${a.fouls>4?"★":""} - ${b.fouls}${b.fouls>4?"★":""}</span></div>${topLine()}`;if(bug._h!==h){bug._h=h;bug.innerHTML=h;}}else if(bug._h!==0){bug._h=0;bug.innerHTML="🏀 籃球對戰";}
+ /* 得分大字：貼在進球的籃框旁 */
+ const gt=$("goalTxt"),gs=GT_&&performance.now()-GT_.t<1500&&live&&!V.foul&&V.phase!=="ft"?GT_:null;gt.classList.toggle("on",!!gs);if(gs){const q=w2s(gs.side*RX,0,3.9),po=isPortrait();gt.style.left=clamp(q.x+(po?0:(q.x>VW/2?-1:1)*VW*.17),VW*.26,VW*.74)+"px";gt.style.top=clamp(q.y+(q.y<120?150:-54),70,VH-(po?230:90))+"px";const h=esc(gs.m)+`<small>${esc(gs.s)}</small>`;if(gt._h!==h){gt._h=h;gt.innerHTML=h;}}
+ const bn=$("banner"),fo=V.foul;bn.classList.toggle("foulBn",!!fo);if(fo){const h=`<div class="fT">${fo.out?'<i class="cd red"></i>':""}犯規：${esc(fo.n)}</div><div class="fL"><b>球員</b>${esc(fo.who)}</div>${fo.vic?`<div class="fL"><b>對象</b>${esc(fo.vic)}</div>`:""}<div class="fL"><b>處罰</b>${esc(fo.pen)}</div><div class="fL"><b>累計</b>${esc(fo.kick)}</div>`;if(bn._h!==h){bn._h=h;bn.innerHTML=h;}bn.style.display="block";}
+ else if(V.msgT>0&&V.msg&&!gs){const h=esc(V.msg)+(V.msgSub?`<small>${esc(V.msgSub)}</small>`:"");if(bn._h!==h){bn._h=h;bn.innerHTML=h;}bn.style.display="block";}else bn.style.display="none";
  $("miniStats").style.display=infoOn&&live?"block":"none";if(infoOn&&live){const[a,b]=V.teams.map(t=>t.stats),r=(n,x,y)=>`${n} ${x} - ${y}<br>`;$("miniStats").innerHTML=r("投籃",a.fgm+"/"+a.fga,b.fgm+"/"+b.fga)+r("三分",a.tpm+"/"+a.tpa,b.tpm+"/"+b.tpa)+r("籃板",a.reb,b.reb)+r("助攻",a.ast,b.ast)+r("抄截",a.stl,b.stl)+r("封阻",a.blk,b.blk)+r("失誤",a.to,b.to);}
  /* 攻守自動換鈕 */
  const ms=mySeat(),off=!live||V.ball.owner?!live||V.ball.owner.seat===ms:V.pos===ms;if(updateHUD.o!==off){updateHUD.o=off;BTN(off);}
  let hint="";if(live&&!autoPlay&&ms){if(V.phase==="dead"&&V.dead&&V.dead.team===ms&&V.dead.st)hint="推搖桿選人，按「傳球」發球";else if(V.phase==="ft"&&V.ft&&V.ft.seat===ms&&V.ft.st===1)hint="按住「投籃」，量表到綠色放開";else if(V.phase==="tip")hint="球拋起後按「封阻」跳球";else if(V.phase==="qb"||V.phase==="to")hint="按任一動作鈕跳過";}
  if(hint){setStatus(hint);updateHUD.k=1;}else if(updateHUD.k){updateHUD.k=0;renderStatus();}
- renderBar();}
+ renderBar();coopHud();}
+$("cbs").innerHTML=CBN.map((n,i)=>`<button id="cb${i}" disabled aria-label="合作鈕：${n}">${n}<small></small></button>`).join("");
+["contextmenu","selectstart","dragstart"].forEach(t=>$("cbs").addEventListener(t,e=>e.preventDefault()));
+CBN.forEach((n,i)=>$("cb"+i).addEventListener("pointerdown",e=>{e.preventDefault();if(e.currentTarget.disabled)return;AU.unlock();intent("combo",{i});coopHud();}));
 $("viewBtn").onclick=()=>cycleView();paintView();
-$("infoBtn").onclick=()=>{infoOn=!infoOn;};
+$("infoBtn").onclick=()=>{infoOn=!infoOn;$("infoBtn").textContent=infoOn?"資訊關":"資訊";};
 let autoFix=0;
 function syncAuto(){const k=mySeat();if(!k||!V||!V.auto||!!V.auto[k]===autoPlay){autoFix=0;return;}const n=Date.now();if(MODE==="ai"||NET.isHost){S.auto[k]=autoPlay;return;}if(!autoFix)autoFix=n;else if(n-autoFix>1500){autoFix=n;intent("auto",{on:autoPlay});}}
 function renderBar(){syncAuto();const a=$("bAuto"),t=autoPlay?"取消托管":"托管";if(a.textContent!==t)a.textContent=t;a.classList.toggle("on",autoPlay);a.style.display=MODE==="net"&&NET.joined&&NET.color===0?"none":"";const p=$("bPause"),s=!!(V.paused||window.PAUSED),u=s?"繼續":"暫停";if(p.textContent!==u)p.textContent=u;p.classList.toggle("on",s);document.body.classList.toggle("go-paused",s);$("tabAI").classList.toggle("on",MODE==="ai");$("tabNet").classList.toggle("on",MODE==="net");}
@@ -1334,7 +1532,7 @@ function renderSetup(){
  on("[data-player]",b=>{const no=+b.dataset.player,xi=tc.xi.slice();if(xi.includes(no)){toast("點替補球員就會換入",1200);return;}const q=n=>T.pl.find(p=>p[0]===n),w=xi.slice().sort((x,y)=>Math.abs(POSO[q(x)[2]]-POSO[q(no)[2]])-Math.abs(POSO[q(y)[2]]-POSO[q(no)[2]])||q(x)[5]-q(y)[5])[0];xi[xi.indexOf(w)]=no;intent("setup",{seat,xi});re();});
  on("#autoXI",()=>{intent("setup",{seat,xi:autoXI(T)});re();});on("[data-len]",b=>{intent("setup",{seat:1,len:+b.dataset.len});re();});on("[data-diff]",b=>{intent("setup",{seat:1,diff:b.dataset.diff});re();});
  on("#randOpp",()=>{const L=TEAMS.filter(t=>t.code!==c.t1.code);intent("setup",{seat:2,code:L[Math.random()*L.length|0].code});renderSetup();});on("#btnStart",()=>goStart(false));on("#btnQuick",()=>goStart(true));on("#btnResume",()=>{AU.unlock();resumeGame();});on("#btnNet",()=>netConnect());on("#btnLeave",leaveRoom);bindOpt(card);}
-const OPT=r=>`<label class="mut">球場視野 <select data-o="view">${VIEWS.map(q=>`<option value="${q[0]}" ${viewMode===q[0]?"selected":""}>${q[1]}</option>`).join("")}</select></label><label class="mut"><input type="checkbox" data-o="cu" ${closeupOn?"checked":""}> 灌籃特寫</label><label class="mut"><input type="checkbox" data-o="rot" ${r?"checked":""}> 自動輪替換人</label>`;
+const OPT=r=>`<label class="mut">球場視野 <select data-o="view">${VIEWS.map(q=>`<option value="${q[0]}" ${viewMode===q[0]?"selected":""}>${q[1]}</option>`).join("")}</select></label><label class="mut"><input type="checkbox" data-o="cu" ${closeupOn?"checked":""}> 重大事件特寫</label><label class="mut"><input type="checkbox" data-o="rot" ${r?"checked":""}> 自動輪替換人</label>`;
 function bindOpt(c){c.querySelectorAll("[data-o]").forEach(e=>e.onchange=()=>{const k=e.dataset.o;if(k==="view")setView(e.value);if(k==="cu"){closeupOn=e.checked;LS.set("bk_event_closeup",closeupOn?"1":"0");}if(k==="rot")intent(V.phase==="setup"?"setup":"rot",V.phase==="setup"?{seat:1,rot:e.checked}:{on:e.checked});});}
 function leaveRoom(){netLeave();NET.joined=false;NET.isHost=false;NET.color=0;NET.players={b:null,w:null};NET.spect={};S=freshState(1);V=S;renderSetup();renderBar();netLabel();toast("已離開房間",1400);}
 /* ===== 操控 ===== */
@@ -1362,16 +1560,19 @@ holdButton("btnPass",()=>sendAct("pass"));holdButton("btnTackle",()=>sendAct("ta
 /* 投籃：按下起跳、放開出手；量表綠色區放開最準。太早放開（輕點）視為一般出手 */
 let shT=0;
 function myOwn(){const o=V.ball&&V.ball.owner;return o&&o.seat===mySeat()?o.idx:-1;}
-function shootDown(){const i=myOwn();sendAct("shoot");if(i<0||V.phase==="dead"){return;}shotMeter.on=1;shotMeter.t0=performance.now();shotMeter.i=i;clearTimeout(shT);shT=setTimeout(()=>shootUp(1),METER*.80);}
+let oneUsed=0;
+function shootDown(){AU.unlock();if(S.cb&&S.cb.one){oneUsed=1;return;}if(FOC&&!S.cb&&focOn&&MODE==="ai"&&!S.auto[1]){const o=S.ball.owner;if(o&&o.seat===1&&o.idx===FOC.a){intent("combo",{i:"one"});if(S.cb){coopHud();return;}}}
+ if(S.cb&&MODE==="ai"&&S.cb.k===0){sendAct("shoot");return;}
+ const i=myOwn();sendAct("shoot");if(i<0||V.phase==="dead"){return;}shotMeter.on=1;shotMeter.t0=performance.now();shotMeter.i=i;clearTimeout(shT);shT=setTimeout(()=>shootUp(1),METER*.80);}
 function shootUp(late){if(!shotMeter.on)return;clearTimeout(shT);shotMeter.on=0;const c=late===1?.98:clamp((performance.now()-shotMeter.t0)/METER,0,1);intent("rel",{c});if(c>=.2){const d=Math.abs(c-.72);shotMeter.res=d<.075?"完美！":d<.17?"不錯":c<.72?"太早":"太晚";shotMeter.col=d<.075?"#6dff7a":d<.17?"#ffe27a":"#ff8a70";shotMeter.rt=performance.now();}}
 holdButton("btnShoot",shootDown,shootUp);
 const keys={};
-addEventListener("keydown",e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase(),r=e.repeat;keys[k]=true;if(!r){if(k==="j")sendAct("pass");if(k==="k")shootDown();if(k===";"||k==="i")sendAct("tackle");if(k==="q")sendAct("switch");if(k==="p")togglePause();}keyMove();});
+addEventListener("keydown",e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase(),r=e.repeat;keys[k]=true;if(!r){if(k==="j")sendAct("pass");if(k==="k")shootDown();if(k===";"||k==="i")sendAct("tackle");if(k==="q")sendAct("switch");if(k==="p")togglePause();if(k==="1"||k==="2"||k==="3")intent("combo",{i:+k-1});}keyMove();});
 addEventListener("keyup",e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==="k")shootUp();keyMove();});
 function keyMove(){let x=0,y=0;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;if(keys.w||keys.arrowup)y--;if(keys.s||keys.arrowdown)y++;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}localInput.dx=x;localInput.dy=y;localInput.sprint=!!keys.l||!!keys.shift;pushLocalInput();}
 /* ===== 工具列與視窗 ===== */
 window.PAUSED=false;
-function togglePause(){if(V.phase==="setup")return;intent("pause");setTimeout(()=>{renderBar();if(V.paused)showPauseSheet();else $("pauseSheet").classList.remove("on");},60);}
+function togglePause(){if(V.phase==="setup")return;intent("pause");const f=()=>{renderBar();if(V.paused)showPauseSheet();else $("pauseSheet").classList.remove("on");};if(MODE==="ai"||NET.isHost)f();else setTimeout(f,60);}
 window.goTogglePause=togglePause;
 function setAuto(on){autoPlay=on;intent("auto",{on});toast(on?"托管開啟：AI 代打你的球隊":"取消托管，你接手操控",1500);renderBar();renderStatus();}
 function gNew(){$("resultSheet").classList.remove("on");$("pauseSheet").classList.remove("on");if(MODE==="net"&&!NET.isHost){toast("只有房主可以開新局",1500);return;}intent("new");}
@@ -1387,7 +1588,7 @@ const CLOSE=id=>`<div class="row" style="margin-top:8px"><button class="btn prim
 function showStats(){$("statsCard").innerHTML="<h2>📊 比賽統計</h2>"+statsTable()+CLOSE("statsSheet");$("statsSheet").classList.add("on");floatWin($("statsCard"));}
 const RULES=`<h3>操作</h3><p>進攻：<b>傳球</b>傳給搖桿方向的隊友；<b>投籃</b>按住起跳，量表到綠色放開最準，輕點也能出手，靠近籃框時自動上籃或灌籃；<b>過人</b>依搖桿方向做胯前換手、背後運球、轉身或後撤步；<b>衝刺</b>會消耗體力。</p><p>防守：<b>抄球</b>貼近持球者才有效，亂抄會犯規；<b>封阻</b>起跳干擾出手，球在空中時按就是搶籃板；<b>換人</b>切換到離球最近的隊友。</p><h3>時間</h3><p>四節、每節 10 分鐘，可改選較短。死球停錶；進球後只有第四節與延長賽最後 2 分鐘停錶。平手打延長賽，長度是一節的一半。第三節起兩隊換邊。</p><h3>得分</h3><p>三分線距籃框中心 6.75 公尺，底角距邊線 0.9 公尺。線外 3 分、線內 2 分、罰球 1 分。</p><h3>24 秒</h3><p>控球 24 秒內要出手碰到籃框；搶到進攻籃板重新計 14 秒。</p><h3>違例</h3><p>8 秒內要過半場；過了半場不能回場；進攻球員不能在禁區停留超過 3 秒；球或持球者踩線就是出界。發球 5 秒未傳出時系統會自動傳球。運球與收球由系統處理，不判走步與兩次運球。</p><h3>犯規</h3><p>全隊單節第 5 次犯規起，非投籃犯規罰 2 球。投籃犯規罰 2 或 3 球，進球算並加罰 1 球。個人 5 次犯規離場。</p><h3>跳球與球權</h3><p>開場跳球，之後各節由球權箭頭決定發球隊。</p><h3>換人與暫停</h3><p>死球時換人，次數不限。暫停：上半場 2 次、下半場 3 次、延長賽 1 次。</p>`;
 let rulePause=false;
-function showRules(){const c=$("rulesCard");c.innerHTML='<h2>規則</h2><p class="mut">依國際籃球總會（FIBA）規則，部分判罰簡化</p>'+RULES;floatWin(c,()=>{if(rulePause){rulePause=false;if(V.paused)intent("pause");setTimeout(renderBar,60);}});$("rulesSheet").classList.add("on");if(MODE==="ai"&&V.phase!=="setup"&&V.phase!=="over"&&!V.paused){rulePause=true;intent("pause");setTimeout(renderBar,60);}}
+function showRules(){const c=$("rulesCard");c.innerHTML='<h2>規則</h2><p class="mut">依國際籃球總會（FIBA）規則，部分判罰簡化</p>'+(MODE==="ai"?cbHelp():"")+RULES;floatWin(c,()=>{if(rulePause){rulePause=false;if(V.paused)intent("pause");setTimeout(renderBar,60);}});$("rulesSheet").classList.add("on");if(MODE==="ai"&&V.phase!=="setup"&&V.phase!=="over"&&!V.paused){rulePause=true;intent("pause");setTimeout(renderBar,60);}}
 function floatWin(c,onClose){
  c.classList.add("fw");c._close=onClose||null;if(!c._z)c._z={s:1,x:0,y:0};const z=c._z;
  const ap=()=>{z.s=clamp(z.s,.5,3);const w=innerWidth*.5+c.offsetWidth*z.s*.5-60,h=innerHeight*.5+c.offsetHeight*z.s*.5-90;z.x=clamp(z.x,-w,w);z.y=clamp(z.y,-Math.min(h,Math.max(0,(c.offsetHeight*z.s-c.parentNode.offsetHeight)/2)+20),h);c.style.transform=`translate(${z.x}px,${z.y}px) scale(${z.s})`;};
