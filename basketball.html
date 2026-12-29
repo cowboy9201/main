@@ -671,11 +671,11 @@ function passTo(seat,idx,ax,ay){
 }
 function doPass(seat,idx,to){const p=teamOf(seat).players[idx],r=teamOf(seat).players[to];p.dir=Math.atan2(r.y-p.y,r.x-p.x);act(p,"pass");p.hold=0;p.pp={to};S.lastPass={seat,idx,to,t:S.t};}
 function tickBallPass(dt){
- const b=S.ball,s=b.ps,r=teamOf(s.seat).players[s.to];s.t+=dt;b.vz-=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.roll+=dt*4;
+ const b=S.ball,s=b.ps,r=teamOf(s.seat).players[s.to];s.t+=dt;const rm=s.T-s.t;if(rm>.05&&r.act!=="fall"){const k=Math.min(1,dt*7),wx=(r.x-b.x)/rm-b.vx,wy=(r.y-b.y)/rm-b.vy,wl=Math.hypot(wx,wy),m=Math.min(1,4/(wl||1));b.vx+=wx*m*k;b.vy+=wy*m*k;}b.vz-=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.roll+=dt*4;
  for(let i=0;i<5;i++){const q=teamOf(3-s.seat).players[i];if(s.tr[i]||q.stun>0||q.act==="fall")continue;const d=dist2(q.x,q.y,b.x,b.y);if(d<.62&&b.z<reach(q)+.1&&s.t>.06){s.tr[i]=1;const pr=clamp(.02+q.df*.06-(s.T-s.t<.12?.05:0)+(aiK(3-s.seat).stl||0)*.5+(s.T>.8?.05:0),.015,.3);
    if(Math.random()<pr){q.stl++;teamOf(3-s.seat).stats.stl++;teamOf(s.seat).stats.to++;teamOf(s.seat).players[s.from].to++;b.last=3-s.seat;if(Math.random()<.68){takeBall(3-s.seat,i,"steal");emitEv("steal",{seat:3-s.seat});banner("抄截！",q.name,1.1);addEvent(q.name+" 抄截傳球");}else{b.st="loose";b.ps=null;b.vx*=.3;b.vy=b.vy*.3+rnd(-2,2);b.vz=1.5;b.nc=S.t+.15;emitEv("touch");}return;}}}
  const d=dist2(r.x,r.y,b.x,b.y);
- if(s.t>.08&&d<.62&&b.z<reach(r)+p2z(r)){takeBall(s.seat,s.to,"catch");return;}
+ if(s.t>.08&&d<(s.t>s.T-.05?.95:.62)&&b.z<reach(r)+p2z(r)){takeBall(s.seat,s.to,"catch");return;}
  if(s.t>s.T+.12||b.z<.15){b.st="loose";b.ps=null;}
 }
 const p2z=p=>p.z||0;
@@ -888,14 +888,16 @@ function controlTeam(seat,dt){
   if(seat===1&&S.cb&&cbDrive(i,p,dt))return;
   if(!ai&&i===S.sel[seat]){userCtl(seat,i,p,dt,land);return;}
   if(hasBall(p)){handler(seat,i,p,dt);return;}
-  if(b.st==="pass"&&b.ps.seat===seat&&b.ps.to===i){const L=b.ps.T-b.ps.t,tx=b.x+b.vx*L,ty=b.y+b.vy*L;goTo(p,tx,ty,vmax(p,seat,1),dt,Math.atan2(b.y-p.y,b.x-p.x));return;}
+  if(b.st==="pass"&&b.ps.seat===seat&&b.ps.to===i){catchRun(seat,p,dt);return;}
   if(land&&(b.st==="loose"||S.ball.sh)){const k=cr.indexOf(i);const n=(b.rb||b.st==="shot")&&!(S.shotBy&&S.shotBy.seat===seat)?3:1;if(k<n){rebound(seat,i,p,dt,land,k);return;}if(b.st==="loose"&&!b.rb&&k<2){goTo(p,b.x,b.y,vmax(p,seat,1),dt);return;}}
   if(mine||b.st==="shot"&&S.shotBy&&S.shotBy.seat===seat)offball(seat,i,p,dt);else defend(seat,i,p,dt);
  });
  if(!ai)I.act=I.act&&S.t-(I.act.at||0)<.35?I.act:null;
 }
+/* 接球員自動迎球：球在空中時不受搖桿影響，接到後才交給玩家 */
+function catchRun(seat,p,dt){const b=S.ball,L=Math.max(0,b.ps.T-b.ps.t);goTo(p,clamp(b.x+b.vx*L,-13.7,13.7),clamp(b.y+b.vy*L,-7.2,7.2),vmax(p,seat,1),dt,Math.atan2(b.y-p.y,b.x-p.x));}
 function userCtl(seat,i,p,dt,land){
- const I=INPUT[seat],b=S.ball,A=I.act;userMove(seat,p,dt);if(!A)return;if(!A.at)A.at=S.t;const own=hasBall(p);
+ const I=INPUT[seat],b=S.ball,A=I.act;if(b.st==="pass"&&b.ps.seat===seat&&b.ps.to===i)catchRun(seat,p,dt);else userMove(seat,p,dt);if(!A)return;if(!A.at)A.at=S.t;const own=hasBall(p);
  if(own){if(p.actT>0&&!MOVES.includes(p.act))return;
   if(A.a==="shoot"){if(p.act==="pass"&&p.actT>0)return;p.actT=0;if(startShot(seat,i))I.act=null;}
   else if(A.a==="pass"){if(p.actT>0)return;I.act=null;passTo(seat,i,I.dx,I.dy);}
@@ -996,7 +998,7 @@ function coopPair(k,ai,bi){
  if(k===1){
   const n=near(a,2);if(ah<4.2)return no("持球者太靠近籃框");if(D>9)return no("隊友太遠");if(n.d>3.4)return no("沒有人防守你");
   let c=0;for(const o of F)if(o!==n.p&&dist2(o.x,o.y,h.x,h.y)<2.6)c++;const e=clamp(.60-c*.09-(D>5?.06:0)+(b.cm-200)*.003,.1,.9);return{ok:true,a:ai,b:bi,e,di:n.i,hi:e>=.55&&D<7};}
- if(D<2.2)return no("兩人太近");if(D>9.5)return no("隊友太遠");if(ah<3.4)return no("持球者太靠近籃框");if(ah>10.5)return no("持球者離籃框太遠");const L=laneRisk(a,b,1);if(L>.45)return no("傳球路線被擋");
+ if(b.x*ds<1)return no("隊友還沒過半場");if(D<2.2)return no("兩人太近");if(D>9.5)return no("隊友太遠");if(ah<3.4)return no("持球者太靠近籃框");if(ah>10.5)return no("持球者離籃框太遠");const L=laneRisk(a,b,1);if(L>.45)return no("傳球路線被擋");
  let c=0;const dx=h.x-a.x,dy=h.y-a.y,n=near(a,2);for(const o of F){if(o===n.p)continue;const t=((o.x-a.x)*dx+(o.y-a.y)*dy)/ah,w=Math.abs((o.x-a.x)*dy-(o.y-a.y)*dx)/ah;if(t>.4&&t<ah+.6&&w<1.1)c++;}
  const e=clamp(.66-c*.13-L*.4-Math.max(0,ah-8)*.05,.1,.9);return{ok:true,a:ai,b:bi,e,hi:e>=.60};
 }
@@ -1011,7 +1013,7 @@ function coopScan(){
 }
 /* 自己直接出手的把握，用來判斷合作是不是更好的選擇 */
 function ownEst(i){const p=S.teams[0].players[i],h=hoopOf(1),d=dist2(p.x,p.y,h.x,h.y),three=isThree(p.x,p.y,dirSign(1)),c=contestOf(p,1).c;return d<2.4?.80-c*.3:(shotBase(p,d,three)+(c<.02?.05:0)-c*.2)*(three?1.4:1);}
-function coopOne(){const f=FOC;if(!f||S.cb)return false;const r=coopScan();if(!r)return false;const L=[0,1,2].filter(k=>r.L[k].ok).sort((x,y)=>r.L[y].e-r.L[x].e);return L.length>0&&coopFire(L[0],r.L[L[0]],1);}
+function coopOne(){if(S.cb)return false;const r=coopScan();if(!r)return false;const L=[0,1,2].filter(k=>r.L[k].ok).sort((x,y)=>r.L[y].e-r.L[x].e);return L.length>0&&coopFire(L[0],r.L[L[0]],1);}
 function coopFire(k,c,one){
  if(!c){const r=coopScan();c=r&&r.L[k];}if(!c||!c.ok||S.cb||S.phase!=="play")return false;const P=S.teams[0].players,a=P[c.a],b=P[c.b];INPUT[1].act=null;a.actT=0;a.act="";
  const w=S.cb={k,a:c.a,b:c.b,st:"",t:4.2,one:!!one,good:c.hi,n:0};
@@ -1019,21 +1021,29 @@ function coopFire(k,c,one){
  else if(k===1){w.st="set";w.di=c.di;const D=S.teams[1].players[c.di],h=hoopOf(1),u=Math.atan2(h.y-a.y,h.x-a.x),q=Math.atan2(b.y-D.y,b.x-D.x)-u;w.sd=Math.sin(q)>=0?1:-1;}
  else{w.st="give";doPass(1,c.a,c.b);const n=near(a,2);if(n.p&&n.d<2.6)n.p.stun=Math.max(n.p.stun||0,c.hi?.55:.3);}
  emitEv("combo",{kk:k});addEvent("二人合作："+CBN[k]+" "+a.name+"→"+b.name);S.sel[1]=k===0?c.b:c.a;
- toast(S.auto[1]?"托管：自動"+CBN[k]:one?CBN[k]+"！":k===0?"外圈縮到重合時按「投籃」起跳":k===1?"隊友卡位後切入，或按「傳球」給 2":"往籃下切入，再按「傳球」要回球",one||S.auto[1]?1300:2600);return true;
+ toast(S.auto[1]?"托管：自動"+CBN[k]:one?CBN[k]+"！":"按「投籃」自動完成並出手",one||S.auto[1]?1300:2600);return true;
 }
 const cbEnd=()=>{S.cb=null;};
+/* 合作進行中按「投籃」：剩下的步驟全自動完成並出手 */
+function coopGo(){const w=S.cb;if(!w||w.one)return;w.one=1;INPUT[1].act=null;
+ if(w.k===0&&w.st==="air"&&!w.j){const e=1-Math.abs(w.T-w.n-CB_J)/.34;w.pq=e>.72?1:.85;if(e>.72)toast("完美！",900);}}
+/* 按投籃的瞬間配合剛好排不出來（例如運球動作還沒收）：短暫等待，真的不行才自己投 */
+let CBQ=null,LIT={t:-9,a:-1};
+function coopQueue(){const q=CBQ,o=S.ball.owner;if(!q)return;if(S.cb||S.phase!=="play"||!o||o.seat!==1||o.idx!==q.a||S.t<q.t){CBQ=null;return;}if(coopOne()){CBQ=null;return;}if(S.t-q.t>.45){CBQ=null;INPUT[1].act={a:"shoot",at:S.t};}}
+/* 投籃鍵：回傳 true＝由二人合作處理 */
+function coopShoot(){if(MODE!=="ai"||S.auto[1]||S.phase!=="play"||S.paused)return false;if(S.cb){coopGo();return true;}if(CBQ)return true;const o=S.ball.owner;if(!o||o.seat!==1||o.idx!==LIT.a||S.t-LIT.t>.35||S.t<LIT.t)return false;if(!coopOne())CBQ={t:S.t,a:o.idx};return true;}
 /* 配合成功跑出空檔：接下來 1.8 秒內出手較準 */
 const cbOpen=(i,w)=>{const p=S.teams[0].players[i];p.cbT=S.t+1.8;p.cbB=w.good?.17:.05;};
 /* 配合期間的按鍵。回傳 true＝這一按已經用掉 */
 function cbAct(a){
- const w=S.cb;if(!w)return false;if(w.one||S.auto[1])return true;const b=S.ball,o=b.owner;
- if(w.k===0){if(a==="shoot"&&w.st==="air"&&!w.j){const r=w.T-w.n;w.pq=1-Math.abs(r-CB_J)/.34;w.j=1;if(w.pq<.12){w.miss=1;toast(r>CB_J?"太早起跳":"太晚起跳",1200);}else toast(w.pq>.72?"完美！":"不錯",900);}return true;}
- if(w.k===1){if(a==="pass"&&o&&o.seat===1&&o.idx===w.a){doPass(1,w.a,w.b);w.st="feed";w.t=2;return true;}if(a==="shoot")cbEnd();return false;}
- if(o&&o.seat===1&&o.idx===w.b){if(a==="pass"){w.want=1;return true;}if(a==="shoot"){const i=w.b;cbEnd();S.sel[1]=i;startShot(1,i);return true;}}
+ const w=S.cb;if(!w)return false;if(w.one||S.auto[1])return true;if(a==="shoot"){coopGo();return true;}const b=S.ball,o=b.owner;
+ if(w.k===0){return true;}
+ if(w.k===1){if(a==="pass"&&o&&o.seat===1&&o.idx===w.a){doPass(1,w.a,w.b);w.st="feed";w.t=2;return true;}return false;}
+ if(o&&o.seat===1&&o.idx===w.b){if(a==="pass"){w.want=1;return true;}}
  return a!=="switch"?w.st!=="back":true;
 }
 function coopTick(dt){
- const w=S.cb;if(!w)return;const b=S.ball,o=b.owner,P=S.teams[0].players;w.t-=dt;w.n+=dt;
+ coopQueue();const w=S.cb;if(!w)return;const b=S.ball,o=b.owner,P=S.teams[0].players;w.t-=dt;if(w.one&&w.t<=0&&w.k&&S.phase==="play"&&o&&o.seat===1){const q=P[o.idx];if(!(q.pp||q.actT>0&&!MOVES.includes(q.act))){cbEnd();S.sel[1]=o.idx;q.actT=0;startShot(1,o.idx);return;}w.t=.05;}w.n+=dt;
  if(S.phase!=="play"||w.t<=0||o&&o.seat!==1||b.st==="loose"){cbEnd();return;}
  if(w.k===0){const p=P[w.b];
   if(w.st==="wind"){if((w.w-=dt)<=0){if(!o||o.idx!==w.a){cbEnd();return;}const a=P[w.a],s=w.s=oopSpot(p),d=dist2(p.x,p.y,s.cx,s.cy);w.T=clamp(d/5.8+.30,.85,1.75);w.n=0;w.st="air";w.x0=p.x;w.y0=p.y;b.owner=null;b.last=1;b.st="oop";b.sh=b.ps=null;b.x=a.x+Math.cos(a.dir)*.4;b.y=a.y+Math.sin(a.dir)*.4;b.z=1.9;const tx=s.cx+s.ux*.1,ty=s.cy+s.uy*.1;b.vx=(tx-b.x)/w.T;b.vy=(ty-b.y)/w.T;b.vz=(s.z-b.z+.5*G*w.T*w.T)/w.T;S.lastPass={seat:1,idx:w.a,to:w.b,t:S.t};emitEv("pass");}}
@@ -1047,7 +1057,7 @@ function coopTick(dt){
 function tickOop(dt){
  const w=S.cb,b=S.ball;b.vz-=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.roll+=dt*4;if(!w||w.k!==0||!w.s){b.st="loose";b.rb=0;return;}
  const p=S.teams[0].players[w.b],s=w.s,r=w.T-w.n;
- if(r<.16&&!w.chk){w.chk=1;let m=null,md=9;S.teams[1].players.forEach((q,i)=>{const d=dist2(q.x,q.y,s.cx,s.cy);if(q.stun<=0&&d<md){md=d;m=q;}});if(m&&md<1.05&&Math.random()<clamp(.16+m.df*.16+(m.cm-p.cm)*.006,.05,.42)){act(m,"contest");m.blk++;S.teams[1].stats.blk++;b.st="loose";b.last=2;b.vx=-s.ux*rnd(1,4);b.vy=rnd(-3,3);b.vz=1.5;b.nc=S.t+.2;S.teams[0].stats.to++;emitEv("block",{seat:2,idx:S.teams[1].players.indexOf(m)});banner("撥掉了！",m.name,1.1);cbEnd();return;}}
+ if(r<.16&&!w.chk){w.chk=1;let m=null,md=9;S.teams[1].players.forEach((q,i)=>{const d=dist2(q.x,q.y,s.cx,s.cy);if(q.stun<=0&&d<md){md=d;m=q;}});if(m&&md<1.05&&Math.random()<clamp(.16+m.df*.16+(m.cm-p.cm)*.006,.05,.42)*(w.good?.5:.8)){act(m,"contest");m.blk++;S.teams[1].stats.blk++;b.st="loose";b.last=2;b.vx=-s.ux*rnd(1,4);b.vy=rnd(-3,3);b.vz=1.5;b.nc=S.t+.2;S.teams[0].stats.to++;emitEv("block",{seat:2,idx:S.teams[1].players.indexOf(m)});banner("撥掉了！",m.name,1.1);cbEnd();return;}}
  if(r>0)return;
  if(!w.j||w.miss||p.stun>0){b.st="loose";b.rb=0;b.nc=S.t+.05;cbEnd();return;}
  const k=s.k,A=AT[k],u=s.q0/A.rel,e=u*(2-u)*.35+u*.65;takeBall(1,w.b,"oop");p.hold=0;p.x=s.cx;p.y=s.cy;p.vx=p.vy=0;p.dir=s.f;act(p,k);p.actT=p.actDur*(1-s.q0);p.jh=s.jh;
@@ -1060,7 +1070,7 @@ function cbDrive(i,p,dt){
  if(w.k===0){
   if(i===w.a){steer(p,0,0,dt,Math.atan2(h.y-p.y,h.x-p.x));return true;}
   if(w.st!=="air"){goTo(p,h.x-ds*1.6,p.y*.4,vmax(p,1,1),dt);return true;}
-  const s=w.s,r=w.T-w.n;if(!w.j&&au&&r<=CB_J){w.j=1;w.pq=w.one?.95:rnd(.45,1);}
+  const s=w.s,r=w.T-w.n;if(!w.j&&au&&r<=CB_J){w.j=1;w.pq=w.pq||(w.one?.95:rnd(.45,1));}
   if(w.j){if(!w.up){w.up=1;act(p,"reb",.58);p.jh=w.miss?.4:s.lf/.93;p.dir=s.f;}const R=Math.max(.05,r);p.vx=w.miss?p.vx*.96:clamp((s.cx-p.x)/R,-7,7);p.vy=w.miss?p.vy*.96:clamp((s.cy-p.y)/R,-7,7);return true;}
   const tx=s.cx-s.ux*1.25,ty=s.cy-s.uy*1.25,R=Math.max(.08,r-CB_J),d=dist2(p.x,p.y,tx,ty);goTo(p,tx,ty,Math.min(vmax(p,1,1)*1.12,Math.max(2.2,d/R)),dt,d<.5?s.f:null);return true;}
  if(w.k===1){
@@ -1092,13 +1102,13 @@ function coopHud(){
  CBV=!!(live&&S.pos===1&&S.fc&&S.t-CBO<.8&&S.t>=CBO&&S.ball.owner&&S.ball.owner.seat===1);if(box._v!==CBV){box._v=CBV;box.classList.toggle("show",CBV);}
  if(!CBV){CBL=null;return;}if(!r)return;
  for(let k=0;k<3;k++){const b=$("cb"+k),c=r.L[k],ok=c.ok&&!S.auto[1],s=c.ok?c.hi?"成功率高！快按":"可按・成功率偏低":c.why;if(b.disabled===ok)b.disabled=!ok;b.classList.toggle("lit",c.ok);b.classList.toggle("good",c.ok&&c.hi);if(b._s!==s){b._s=s;b.lastChild.textContent=s;}}
- if(r.L.some(c=>c.ok&&c.hi)&&r.e>=ownEst(r.a)+(CBL?-.02:.04)){CBL={a:r.a,b:r.b};CBG=S.t;}else if(CBL&&(S.t-CBG>.4||S.t<CBG||CBL.a!==r.a))CBL=null;
+ if(r.L.some(c=>c.ok&&c.hi)&&r.e>=ownEst(r.a)-(CBL?.14:.08)){CBL={a:r.a,b:r.b};CBG=S.t;}else if(CBL&&(S.t-CBG>.4||S.t<CBG||CBL.a!==r.a))CBL=null;
 }
 /* FOC 是標示的唯一來源：數字、發光、放大、變淡、投籃鈕光環同一格出現、同一格消失 */
 function focusSync(){
  let f=null;if(MODE==="ai"&&V.phase==="play"&&V.teams.length===2){if(S.cb)f=S.cb;else if(CBL){const o=S.ball.owner;if(o&&o.seat===1&&o.idx===CBL.a)f=CBL;}
   if(!f&&FINI&&S.t-FINI.t<1.2&&S.teams[0].players[FINI.b].actT>0)f=FINI;}
- if(S.cb)FINI={a:S.cb.a,b:S.cb.b,t:S.t};FOC=f;const go=!!f&&!S.cb&&!S.auto[1]&&f===CBL;if(focOn!==go){focOn=go;$("btnShoot").classList.toggle("foc",go);}
+ if(S.cb)FINI={a:S.cb.a,b:S.cb.b,t:S.t};if(f&&f===CBL)LIT={t:S.t,a:f.a};FOC=f;const go=!!f&&!S.cb&&!S.auto[1]&&f===CBL;if(focOn!==go){focOn=go;$("btnShoot").classList.toggle("foc",go);}
  let k="";const w=S.cb;if(w&&!cbAuto()){if(w.k===0&&w.st==="air"&&!w.j){const r=w.T-w.n;if(r<CB_J+.13&&r>.12)k="shoot";}else if(w.k===1&&w.st==="roll"||w.k===2&&w.st==="cut")k="pass";}
  if(k!==glowS){glowS=k;document.querySelectorAll("#btns .now").forEach(e=>e.classList.remove("now"));if(k)$(k==="shoot"?"btnShoot":"btnPass").classList.add("now");}
 }
@@ -1112,7 +1122,7 @@ function drawMarks(){
 /* 空中接力落點光圈：外圈隨球接近縮小，兩圈重合就是起跳時機 */
 function drawLanding(){const w=S.cb;if(!w||w.k!==0||w.st!=="air"||!w.s||MODE!=="ai")return;const s=w.s,r=w.T-w.n,m=w2s(s.cx,s.cy,0),E=(q,c,l,f)=>{ctx.beginPath();ctx.ellipse(m.x,m.y,q*m.s,q*m.s*C.sp,0,0,7);if(f){ctx.fillStyle=f;ctx.fill();}ctx.strokeStyle="rgba(4,20,12,.6)";ctx.lineWidth=l+2;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=l;ctx.stroke();},hot=!cbAuto()&&Math.abs(r-CB_J)<.12;
  E(.62,hot?"#ffd23f":"#7CFF6B",3,hot?"rgba(255,210,63,.55)":"rgba(124,255,107,.22)");if(!cbAuto()&&!w.j)E(.62+Math.max(0,r-CB_J)*2.6,hot?"#ffd23f":"#4fd8ff",hot?4:2.5);}
-const cbHelp=()=>`<div class="coopHelp"><h3>二人合作（單機模式）</h3><p><b>最簡單：1、2 亮起時直接按「投籃」</b>（鍵盤 K），兩人自動打出成功率最高的配合並出手。</p><p>我方在前場持球時，畫面下方出現三個合作鈕（鍵盤 1、2、3）。身體發光的是配合的兩人：<b style="color:#a87400">黃色 1＝傳球者</b>、<b style="color:#0077a8">藍色 2＝接應者</b>。這時兩人放大、其他人變淡、「投籃」鈕亮起藍色光環。</p><p><b style="color:#0b8a26">綠色＝成功率高</b>；黃色＝可以按但成功率較低；灰色＝還不能按，鈕上會寫原因。</p><p><b>空中接力</b>：1 把球吊到籃框前，2 衝進去；外圈縮到和內圈重合、「投籃」鈕變黃時按<b>投籃</b>起跳灌籃。</p><p><b>擋拆配合</b>：2 上前擋住你的防守者，你推搖桿切入；可以自己出手，或按<b>傳球</b>給往籃下切的 2。</p><p><b>傳切配合</b>：先傳給 2，1 往籃下切入，按<b>傳球</b>要回球後上籃；也可以按<b>投籃</b>讓 2 直接投。</p><p>自己投比較有把握時，1、2 不會亮，按「投籃」就是自己出手。</p></div>`;
+const cbHelp=()=>`<div class="coopHelp"><h3>二人合作（單機模式）</h3><p><b>最簡單：1、2 亮起時直接按「投籃」</b>（鍵盤 K），兩人自動打出成功率最高的配合並出手。先按了合作鈕，途中按「投籃」也會自動完成並出手。</p><p>我方在前場持球時，畫面下方出現三個合作鈕（鍵盤 1、2、3）。身體發光的是配合的兩人：<b style="color:#a87400">黃色 1＝傳球者</b>、<b style="color:#0077a8">藍色 2＝接應者</b>。這時兩人放大、其他人變淡、「投籃」鈕亮起藍色光環。</p><p><b style="color:#0b8a26">綠色＝成功率高</b>；黃色＝可以按但成功率較低；灰色＝還不能按，鈕上會寫原因。</p><p><b>空中接力</b>：1 把球吊到籃框前，2 衝進去；球在空中時按<b>投籃</b>，2 會自動起跳灌籃，外圈縮到和內圈重合時按最準。</p><p><b>擋拆配合</b>：2 上前擋住你的防守者，按<b>投籃</b>自動切入並出手；也可以自己推搖桿切入，或按<b>傳球</b>給往籃下切的 2。</p><p><b>傳切配合</b>：先傳給 2，1 往籃下切入，按<b>投籃</b>自動要回球並上籃；也可以自己推搖桿切入，按<b>傳球</b>要回球。</p><p>自己投明顯較有把握時，1、2 不會亮，按「投籃」就是自己出手。</p></div>`;
 
 /* ===== 真人球員圖（Microsoft Rocketbox 3D 模型與動作算圖，MIT）=====
    身體一張、六種臉各自疊上；球衣依隊色即時上色後快取，球就在手上一起算進圖裡 */
@@ -1560,9 +1570,7 @@ holdButton("btnPass",()=>sendAct("pass"));holdButton("btnTackle",()=>sendAct("ta
 /* 投籃：按下起跳、放開出手；量表綠色區放開最準。太早放開（輕點）視為一般出手 */
 let shT=0;
 function myOwn(){const o=V.ball&&V.ball.owner;return o&&o.seat===mySeat()?o.idx:-1;}
-let oneUsed=0;
-function shootDown(){AU.unlock();if(S.cb&&S.cb.one){oneUsed=1;return;}if(FOC&&!S.cb&&focOn&&MODE==="ai"&&!S.auto[1]){const o=S.ball.owner;if(o&&o.seat===1&&o.idx===FOC.a){intent("combo",{i:"one"});if(S.cb){coopHud();return;}}}
- if(S.cb&&MODE==="ai"&&S.cb.k===0){sendAct("shoot");return;}
+function shootDown(){AU.unlock();if(coopShoot()){coopHud();return;}
  const i=myOwn();sendAct("shoot");if(i<0||V.phase==="dead"){return;}shotMeter.on=1;shotMeter.t0=performance.now();shotMeter.i=i;clearTimeout(shT);shT=setTimeout(()=>shootUp(1),METER*.80);}
 function shootUp(late){if(!shotMeter.on)return;clearTimeout(shT);shotMeter.on=0;const c=late===1?.98:clamp((performance.now()-shotMeter.t0)/METER,0,1);intent("rel",{c});if(c>=.2){const d=Math.abs(c-.72);shotMeter.res=d<.075?"完美！":d<.17?"不錯":c<.72?"太早":"太晚";shotMeter.col=d<.075?"#6dff7a":d<.17?"#ffe27a":"#ff8a70";shotMeter.rt=performance.now();}}
 holdButton("btnShoot",shootDown,shootUp);
