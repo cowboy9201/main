@@ -1172,17 +1172,29 @@ const BKS=(()=>{
   for(let i=0;i<16;i++)x.drawImage(s,p+Math.cos(i*Math.PI/8)*w1,p+Math.sin(i*Math.PI/8)*w1);
   g={c,p,w:W,h:H,e};HL.set(key,g);if(HL.size>60)HL.delete(HL.keys().next().value);return g;}
  /* o：{x,y 腳下螢幕點, q 縮放, dir 面向(已換成畫面座標), a 動作, k 影格, w 慣用手, wide} */
+ let BUD=3;const NX=[];
+ function tick(){while(BUD>0&&NX.length){const n=NX.shift();if(!cache.has(n[0]+n[1]+n[2]+"@"+n[3]+kitKey(n[4]))){BUD--;sprite(...n);}}NX.length=0;BUD=3;}
  function draw(o,h,kit){
   let a=o.a,k=o.k;if(!MR[a]){a=MR.run&&(o.spd||0)>1?"run":"idle";k=0;if(!MR[a])return null;}
   const T=BKT[a],w=T.sym?0:o.w||1,D0=w?Math.round((o.dir)/(Math.PI/4))*Math.PI/4+T.phi[k]*w*Math.PI/4:o.dir,c=Math.cos(D0),s=Math.sin(D0),por=isPortrait(),sx=por?s:c,sy=por?-c:s;
   let flip=sx<-.02?-1:1,d=Math.round(Math.atan2(Math.abs(sx),sy)/(Math.PI/4)),dd=d;
   if(w){if(d>0&&d<4&&flip!==w)dd=4+d;flip=w;}
   if(o.lat&&o.lat*flip<0)k=T.n-1-k; /* 防守滑步：往左就倒著放 */
-  const e=sprite(h,a,k,dd,kit);if(!e)return null;const q=o.q,qx=q*(o.wide||1),r=e.r,oy=o.y-(o.lift||0);
+  /* 每格最多新做 3 張圖，做不完先沿用上一張，畫面不會頓 */
+  const M=o.mem,KK=kitKey(kit);let ck=h+a+k+"@"+dd+KK;if(!cache.has(ck)){if(BUD<=0&&M&&M.ck&&M.a===a&&cache.has(M.ck)){k=M.k;dd=M.dd;flip=M.flip;ck=M.ck;}else BUD--;}
+  const e=sprite(h,a,k,dd,kit);if(!e)return null;if(M){M.ck=ck;M.a=a;M.k=k;M.dd=dd;M.flip=flip;if(o.loop&&NX.length<14)NX.push([h,a,(k+(o.step||1)+T.n)%T.n,dd,kit]);}
+  const q=o.q,qx=q*(o.wide||1),r=e.r,oy=o.y-(o.lift||0);
   if(o.refl){ctx.save();ctx.globalAlpha=.075;ctx.translate(o.x,o.y+(o.lift||0));ctx.scale(flip*qx,-q);ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);ctx.restore();}
   ctx.save();ctx.translate(o.x,oy);ctx.scale(flip*qx,q);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-  if(o.glow){const g=halo(e,o.glow,q);ctx.drawImage(g.c,r[0]-D.gx-g.p,r[1]-D.gy-g.p,g.w,g.h);}ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);if(o.glow){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.3;ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);}ctx.restore();
-  return{d,flip,e,q,qx,x:o.x,y:oy,top:oy+(r[1]-D.gy)*q};}
+  if(o.glow){const g=halo(e,o.glow,q);ctx.drawImage(g.c,r[0]-D.gx-g.p,r[1]-D.gy-g.p,g.w,g.h);}
+  /* 上半身平順：跑步的上下晃、轉向與換動作的瞬間跳動都用慢一點的頭部位置帶過；腳不受影響 */
+  const HP=74,ht=D.gy-HP-r[1];let ux=0,uy=0;const hq=MV.h[h][a]&&MV.h[h][a].r[k]&&MV.h[h][a].r[k][dd];
+  if(M&&hq){const X=flip*qx*(r[0]+hq[0]+hq[2]/2-D.gx)/q,Y=r[1]+hq[1]-D.gy,dt=o.dt||.016,far=M.hx==null||GCLK-M.ht>400||Math.abs(Y-M.hy)>34;if(far){M.hx=X;M.hy=Y;}else{const kf=1-Math.exp(-dt/.085);M.hx+=(X-M.hx)*kf;M.hy+=(Y-M.hy)*kf;}M.ht=GCLK;const c=o.lift>0?6:13;ux=clamp(M.hx-X,-c,c);uy=clamp(M.hy-Y,-c,c);M.hx=X+ux;M.hy=Y+uy;ux*=q;uy*=q;}
+  const lx=o.lx||0,ly=o.ly||0;let sh=[0,0];
+  if((lx||ly||ux||uy)&&!o.glow&&ht>4&&ht<r[3]-8){const U=flip*ux/qx,W=uy/q,X=flip*lx/qx,Y=ly/q;sh=[ux,uy]; /* 髖部以上整塊移動，髖部以下由髖部漸變到腳 */
+   ctx.save();ctx.transform(1,0,(X-U)/HP,1+(Y-W)/HP,X,Y);ctx.drawImage(e,0,ht-1,r[2],r[3]-ht+1,r[0]-D.gx,r[1]-D.gy+ht-1,r[2],r[3]-ht+1);ctx.restore();ctx.drawImage(e,0,0,r[2],ht+1,r[0]-D.gx+U,r[1]-D.gy+W,r[2],ht+1);}
+  else ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);if(o.glow){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.3;ctx.drawImage(e,r[0]-D.gx,r[1]-D.gy);}ctx.restore();
+  return{d,flip,e,q,qx,x:o.x+sh[0],y:oy+sh[1],top:oy+(r[1]-D.gy)*q};}
  function suit(o){const a=o.a,S0=MV&&MV.suit;if(!S0)return;const c=Math.cos(o.dir),s=Math.sin(o.dir),por=isPortrait(),sx=por?s:c,sy=por?-c:s,flip=sx<-.02?-1:1,d=Math.round(Math.atan2(Math.abs(sx),sy)/(Math.PI/4)),f=S0.f[a]||S0.f.idle,L=f[o.k%f.length],r=L[d]||L[2]||L[0],m=MI["s/"+(S0.c[a+"@"+d]?a+"@"+d:a)];if(!r||!m)return;ctx.save();ctx.translate(o.x,o.y);ctx.scale(flip*o.q,o.q);ctx.imageSmoothingQuality="high";ctx.drawImage(m,r[4],r[5],r[2],r[3],r[0]-D.gx,r[1]-D.gy,r[2],r[3]);ctx.restore();}
  const PC=new Map(),DC=new Map(),FD=new Map(),MW=.285;
  function field(e,key){let f=FD.get(key);if(f)return f;const[,,w,hh,sx,sy]=e.r,t0=mvTile(...e.mv);if(!t0)return{n:0,no:1};const A=t0.A,N=w*hh,K=new Float32Array(N),U=new Float32Array(N),V=new Float32Array(N),L=new Float32Array(N),F=new Uint8Array(N);let x0=w,y0=hh,x1=0,y1=0,sm=0,n=0;
@@ -1206,7 +1218,7 @@ const BKS=(()=>{
   g.putImageData(im,0,0);PC.set(key,c={n:1,c:cv,x:e.r[0]+x0,y:e.r[1]+y0,w:n/Q,h:m/Q});pb+=n*m*4;while(pb>PB&&PC.size>1){const k=PC.keys().next().value,x=PC.get(k);if(x.c)pb-=x.c.width*x.c.height*4;PC.delete(k);}return c;}
  function print(o,kit,r,h){if(h<26||!r.e.s.m)return;const pxr=ctx.getTransform().a*r.q,Q=pxr>1.2?2:1.5,c=tex(o,kit,r,Q);if(!c.n)return;ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.flip*r.qx,r.q);ctx.imageSmoothingQuality="high";ctx.drawImage(c.c,c.x-D.gx,c.y-D.gy,c.w,c.h);ctx.restore();}
  function flush(){cache.clear();cb=0;PC.clear();pb=0;HL.clear();}
- return{draw,suit,sprite,print,flush,ready:a=>!!MR[a],prog:()=>done/total,ok:()=>!!MV&&MIN.every(a=>MR[a]||!MV.a[a]),all:()=>done>=total,D};
+ return{draw,tick,suit,sprite,print,flush,ready:a=>!!MR[a],prog:()=>done/total,ok:()=>!!MV&&MIN.every(a=>MR[a]||!MV.a[a]),all:()=>done>=total,D};
 })();
 function rgbOf(hex){const n=parseInt(String(hex).replace("#",""),16);return[(n>>16)&255,(n>>8)&255,n&255];}
 function colorDist(a,b){const x=rgbOf(a),y=rgbOf(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);}
@@ -1361,9 +1373,9 @@ function shadow(x,y,z,r){const p=w2s(x,y,0),k=1/(1+z*.5);ctx.fillStyle="rgba(40,
 const PHC={};
 /* ---------- 腳步：動作格數照「實際走了幾公尺」前進，踩地的腳固定在地板上，不滑步 ---------- */
 const STRD={walk:1.24,run:2.36,sprint:3.0,drib:2.36,dribw:1.24,dslide:1.30,dstep:1.15},GS=new Map(),FT={"walk":[[-7,-3,0,7,0,9],[-7,-10,0,7,15,5],[-7,-16,0,7,28,5],[-7,-22,2,7,32,3],[-6,-27,4,7,28,1],[-6,-30,6,7,23,0],[-7,-31,11,7,15,0],[-7,-22,17,7,8,0],[-8,-9,16,8,1,0],[-8,5,10,8,-6,0],[-9,18,6,8,-13,1],[-9,28,5,8,-20,2],[-8,31,3,8,-25,3],[-8,25,1,9,-29,5],[-8,18,0,9,-31,6],[-8,13,0,9,-33,11],[-8,7,0,8,-26,14],[-7,2,0,8,-13,15]],"run":[[-7,-10,0,8,-9,32],[-7,-22,3,8,1,26],[-7,-31,6,7,12,20],[-8,-37,12,8,23,15],[-8,-40,19,8,30,12],[-8,-40,28,8,27,9],[-8,-36,34,7,21,5],[-8,-28,39,7,14,1],[-8,-18,40,7,2,0],[-8,-9,37,7,-10,0],[-8,0,30,7,-21,3],[-8,12,22,7,-29,8],[-8,23,14,8,-36,14],[-8,30,10,8,-41,22],[-8,30,7,9,-40,28],[-8,24,4,10,-35,33],[-8,15,0,10,-26,37],[-7,3,0,10,-17,36]],"sprint":[[-5,-20,0,7,-4,34],[-5,-33,3,7,7,30],[-5,-43,8,8,20,26],[-8,-50,18,8,33,18],[-8,-49,27,8,37,10],[-8,-45,33,8,36,4],[-8,-35,36,7,36,2],[-7,-22,36,7,18,0],[-7,-13,33,7,0,0],[-7,-4,26,8,-16,2],[-8,8,21,8,-30,4],[-9,24,19,9,-39,7],[-9,39,12,8,-50,16],[-8,40,7,9,-50,22],[-7,36,2,9,-46,28],[-7,26,0,9,-37,33],[-6,11,0,7,-24,37],[-6,-4,0,7,-14,36]],"drib":[[-7,-14,0,8,-12,32],[-7,-26,4,8,-2,26],[-7,-35,8,7,8,20],[-8,-41,14,8,18,14],[-8,-44,21,8,26,10],[-8,-43,30,8,22,7],[-8,-38,36,7,17,4],[-8,-31,40,7,9,0],[-8,-20,41,7,-2,-1],[-8,-11,38,7,-15,0],[-8,-3,30,7,-26,4],[-8,8,21,7,-33,9],[-8,18,13,8,-40,16],[-8,26,8,8,-45,24],[-8,26,5,9,-44,30],[-8,20,2,10,-38,35],[-8,10,0,10,-29,38],[-7,-2,0,10,-20,37]],"dribw":[[-7,-12,0,7,-8,10],[-7,-18,1,7,7,4],[-7,-24,2,7,20,3],[-7,-30,4,7,24,1],[-6,-34,7,7,20,-1],[-6,-37,9,7,14,-2],[-7,-38,14,7,7,-1],[-7,-29,19,7,-1,-1],[-8,-16,17,8,-7,0],[-8,-2,9,8,-14,1],[-9,10,5,8,-21,2],[-9,20,2,8,-28,4],[-8,23,1,8,-33,6],[-8,16,-1,9,-36,8],[-8,10,-1,9,-38,9],[-8,4,-1,9,-40,14],[-8,-1,0,8,-33,17],[-7,-6,0,8,-20,16]],"dslide":[[-64,3,7,67,3,0],[-58,3,9,58,3,0],[-49,3,9,49,3,0],[-39,3,9,39,3,0],[-30,3,7,30,3,0],[-21,3,6,21,3,2],[-15,3,3,13,3,4],[-13,3,0,16,3,7],[-22,3,0,22,3,9],[-31,3,0,31,3,9],[-41,3,0,41,3,9],[-50,3,0,50,3,7],[-59,3,2,59,3,6],[-67,3,4,65,3,3]],"dstep":[[-24,-23,6,24,32,0],[-24,-19,10,24,23,0],[-24,-11,12,24,15,0],[-24,0,12,24,7,0],[-24,11,10,24,-1,0],[-24,21,8,24,-10,0],[-24,29,4,24,-18,3],[-24,32,0,24,-23,6],[-24,23,0,24,-19,10],[-24,15,0,24,-11,12],[-24,7,0,24,0,12],[-24,-1,0,24,11,10],[-24,-10,0,24,21,8],[-24,-18,3,24,29,4]],"cross":[[-43,-12,17,20,16,0],[-43,4,15,34,-4,0],[-43,23,8,47,-22,6],[-41,28,0,40,-15,17],[-27,8,0,26,1,19],[-12,-12,2,11,18,14],[-5,-21,8,-1,31,7],[-5,-11,15,0,28,0],[-5,2,20,14,8,0],[-5,11,20,29,-12,2]],"btb":[[-32,-9,17,17,17,0],[-32,7,15,28,-8,0],[-32,26,8,36,-24,9],[-30,31,0,30,-14,18],[-19,6,0,20,4,19],[-8,-18,3,10,22,12],[-4,-23,9,3,35,5],[-4,-13,16,8,24,0],[-4,-1,20,19,0,0],[-4,8,20,30,-25,5]],"spin":[[-1,21,0,26,-12,17],[-11,2,0,26,4,15],[-21,-16,3,26,23,8],[-21,-18,14,24,28,0],[-9,-3,19,14,9,0],[6,15,14,4,-9,0],[16,28,6,-6,-26,6],[13,21,0,0,-17,17],[2,3,0,12,2,18],[-8,-16,2,23,22,11],[-14,-25,7,30,32,2],[-14,-16,15,21,16,0],[-14,-3,20,11,-2,0],[-14,7,20,0,-20,4]],"stepb":[[-18,-7,0,20,-28,2],[-18,20,0,20,-2,0],[-18,28,9,20,23,3],[-18,2,13,20,11,12],[-18,-24,7,19,-11,12],[-18,-17,0,18,-29,5],[-18,10,0,18,-16,0],[-18,32,5,18,11,0],[-18,57,14,18,38,1]],"passr":[[-13,-11,18,13,19,0],[-13,8,15,13,-3,0],[-13,27,6,13,-26,5],[-13,19,0,13,-20,14],[-13,-3,0,13,-5,20],[-13,-26,5,13,7,22]],"pass":[[-15,24,0,16,-10,2],[-15,24,0,16,-10,2],[-15,24,0,16,-10,2],[-15,24,0,16,-10,2],[-15,24,0,16,-10,2]],"hold":[[-20,10,0,20,-4,0],[-20,14,0,20,-4,0],[-20,16,0,20,-4,0],[-20,14,0,20,-4,0]],"steal":[[-34,-1,1,32,17,0],[-30,-9,2,27,34,0],[-30,-10,2,26,36,0],[-30,-10,2,26,35,0],[-33,-1,1,32,18,0]],"dset":[[-30,0,0,30,0,0],[-30,0,0,30,0,0]],"idle":[[-17,0,0,17,0,0],[-17,0,0,17,0,0],[-17,0,0,17,0,0],[-17,0,0,17,0,0]],"dribs":[[-26,16,0,26,-12,0],[-26,16,0,26,-12,0],[-26,16,0,26,-12,0],[-26,16,0,26,-12,0],[-26,16,0,26,-12,0],[-26,16,0,26,-12,0],[-26,16,0,26,-12,0],[-26,16,0,26,-12,0]]}; /* 一個循環（左右各一步）前進幾公尺，以 181 公分為準 */
-const QT=Math.PI/4,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+let GCLK=0;const QT=Math.PI/4,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function gaitOf(key,p,v,own,st){
- let G=GS.get(key);const n=performance.now();if(!G){if(GS.size>90)GS.clear();G={x:p.x,y:p.y,ph:(p.no|0)%10/10,md:p.dir,sd:p.dir,g:"",rv:0,lat:1,t:n,d:0,q:Math.round(p.dir/QT)*QT,gt:0,ex:0,ey:0,L:null,ux:0,uy:0,qt:0};GS.set(key,G);}
+ let G=GS.get(key);const n=GCLK||performance.now();if(!G){if(GS.size>90)GS.clear();G={x:p.x,y:p.y,ph:(p.no|0)%10/10,md:p.dir,sd:p.dir,g:"",rv:0,lat:1,t:n,d:0,q:Math.round(p.dir/QT)*QT,gt:0,ex:0,ey:0,sx:0,sy:0,L:null,ux:0,uy:0,qt:0};GS.set(key,G);}
  if(G.t===n&&G.v!=null)return G;const dt=Math.min(.1,(n-G.t)/1000);G.t=n;const dx=p.x-G.x,dy=p.y-G.y,d=Math.hypot(dx,dy);G.x=p.x;G.y=p.y;G.v=v;const jump=d>1.3;
  /* 移動方向與快慢先濾掉小抖動 */
  if(jump){G.ux=G.uy=0;}else if(dt>0){const k=1-Math.exp(-dt/(st&&!own?.17:.09));G.ux+=(dx/dt-G.ux)*k;G.uy+=(dy/dt-G.uy)*k;}const uv=Math.hypot(G.ux,G.uy);if(uv>.12)G.md=Math.atan2(G.uy,G.ux);v=Math.min(uv,v+.6);
@@ -1376,14 +1388,16 @@ function gaitOf(key,p,v,own,st){
  if(g&&g0&&g!==g0&&n-G.gt<260&&!(g0==="walk"&&v>2.6)&&STRD[g0]&&!(own!==/^drib/.test(g0))){g=g0;want=G.lw!=null?G.md+G.lw:want;}else if(g!==g0)G.gt=n; /* 剛換步法先走穩，不來回切 */
  G.lw=wrapA(want-G.md);
  if(g&&!g0)G.ph=g==="dslide"?.94:.96;/* 起步先踩左腳 */if(jump)G.sd=want;else G.sd+=clamp(wrapA(want-G.sd),-15*dt,15*dt);
- const dq=Math.abs(wrapA(G.sd-G.q));if(dq>QT*.5+.15&&(n-G.qt>190||dq>1.9)){G.qt=n;G.q=Math.round(G.sd/QT)*QT;}if(jump){G.L=null;G.ex=G.ey=0;}
+ const dq=Math.abs(wrapA(G.sd-G.q));if(dq>QT*.5+.15&&(n-G.qt>190||dq>1.9)){G.qt=n;G.q=Math.round(G.sd/QT)*QT;}if(jump){G.L=null;G.ex=G.ey=G.sx=G.sy=0;}
  G.g=g;G.dt=dt;if(g&&!jump)G.ph=(G.ph+d/(STRD[g]*(p.cm||181)/181))%1;return G;}
 /* 釘腳：支撐腳踩下後就留在原地，身體微調；離地時再把身體帶回正確位置 */
-function plant(G,p,A){const T=FT[A.a];if(!T||p.z>.02||!BKT[A.a]||T.length!==BKT[A.a].n){G.L=null;const k=Math.exp(-(G.dt||.016)*9);G.ex*=k;G.ey*=k;A.ox=(A.ox||0)+G.ex;A.oy=(A.oy||0)+G.ey;return A;}
+/* 畫出來的身體位置要平順：不跟著換格跳動，釘腳的修正也慢慢帶過去，否則會看到抖動的殘影 */
+function glide(G,A){const dt=G.dt||.016,k=1-Math.exp(-dt/.10),m=.10,e=Math.hypot(G.ex,G.ey),f=e>m?m/e:1;G.sx+=(G.ex*f-G.sx)*k;G.sy+=(G.ey*f-G.sy)*k;const hx=A.ox||0,hy=A.oy||0;let lx=hx+G.ex-G.sx,ly=hy+G.ey-G.sy;const le=Math.hypot(lx,ly);if(le>.15){lx*=.15/le;ly*=.15/le;}A.lx=lx;A.ly=ly;/* 腿部另外的位移：身體平順、腳釘在地上 */A.ox=G.sx;A.oy=G.sy;return A;}
+function plant(G,p,A){const T=FT[A.a];if(!T||p.z>.02||!BKT[A.a]||T.length!==BKT[A.a].n){G.L=null;const k=Math.exp(-(G.dt||.016)*9);G.ex*=k;G.ey*=k;return glide(G,A);}
  const B=BKT[A.a],f=T[A.lat<0?B.n-1-A.k:A.k],D=Math.round((A.dir!=null?A.dir:p.dir)/QT)*QT,h=(B.sym?1:p.hd||1)*(p.cm||181)/18100,m=(p.cm||181)/18100,c=Math.cos(D),s=Math.sin(D),x=p.x+(A.ox||0),y=p.y+(A.oy||0),L=G.L;
  let j=f[2]<=f[5]?0:1;if(L&&f[L.j*3+2]<3.5)j=L.j;const lo=f[j*3+2]<5,wx=x+c*f[j*3+1]*m-s*f[j*3]*h,wy=y+s*f[j*3+1]*m+c*f[j*3]*h;
  if(lo&&L&&L.j===j&&(L.a===A.a||STRD[A.a]&&STRD[L.a])){G.ex=L.x-wx;G.ey=L.y-wy;const e=Math.hypot(G.ex,G.ey);if(e>.16){G.ex*=.16/e;G.ey*=.16/e;}}
- const k=Math.exp(-(G.dt||.016)*(lo?.6:11));G.ex*=k;G.ey*=k;G.L=lo?{j,a:A.a,D,x:wx+G.ex,y:wy+G.ey}:null;A.ox=(A.ox||0)+G.ex;A.oy=(A.oy||0)+G.ey;return A;}
+ const k=Math.exp(-(G.dt||.016)*(lo?.6:11));G.ex*=k;G.ey*=k;G.L=lo?{j,a:A.a,D,x:wx+G.ex,y:wy+G.ey}:null;return glide(G,A);}
 /* 循環動作：回傳動作、格數、面向，以及讓腳釘住地板的位移 */
 function gaitPose(G,p){const n=BKT[G.g].n,k=Math.min(n-1,Math.floor(G.ph*n)),o=((k+.5)/n-G.ph)*STRD[G.g]*(p.cm||181)/181;return{a:G.g,k:G.rv?n-1-k:k,dir:G.q,lat:G.g==="dslide"?G.lat:0,ox:Math.cos(G.md)*o,oy:Math.sin(G.md)*o};}
 function pickAct(p,seat,idx){const A=pickAct0(p,seat,idx),G=GS.get(seat+(idx<0?"b":"_")+p.no);if(!G)return A;if(G.PT===G.t&&G.PA)return G.PA;G.PT=G.t;return G.PA=plant(G,p,A);}
@@ -1439,7 +1453,7 @@ function drawPlayer(p,seat,idx,kit,o){
  if(oc&&hold&&!me){ctx.strokeStyle=seat===(mySeat()||1)?"#ffd23f":"#ff2f2f";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(g.x,g.y,.52*g.s,.52*g.s*C.sp,0,0,7);ctx.stroke();}
  if(me){ctx.strokeStyle="#ffd23f";ctx.lineWidth=Math.max(2,g.s*.05);ctx.beginPath();ctx.ellipse(g.x,g.y,.52*g.s,.52*g.s*C.sp,0,0,7);ctx.stroke();const w=.9*g.s;ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(g.x-w/2,g.y+.36*g.s,w,3.5);ctx.fillStyle=p.stam>.5?"#6fe36f":p.stam>.25?"#ffd23f":"#ff5a3c";ctx.fillRect(g.x-w/2,g.y+.36*g.s,w*p.stam,3.5);}
  else if(idx>=0&&!o?.bench){ctx.strokeStyle=kit.main;ctx.globalAlpha=.55*BA;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(g.x,g.y,.42*g.s,.42*g.s*C.sp,0,0,7);ctx.stroke();ctx.globalAlpha=BA;}
- const gf=A.ox||A.oy?w2s(p.x+A.ox,p.y+A.oy,0):g,r=BKS.draw({x:gf.x,y:gf.y,q,lift:lf,dir:vdir(A.dir!=null?A.dir:p.dir),lat:A.lat,a:A.a,k:A.k,w:p.hd||1,wide:p.wide,spd:p.spd,refl:!(o&&o.bench),glow:oc?cbBody(seat,idx):""},p.look,kit);if(!r){ctx.fillStyle=kit.main;ctx.beginPath();ctx.arc(g.x,g.y-.9*g.s,.3*g.s,0,7);ctx.fill();return;}
+ const gf=A.ox||A.oy?w2s(p.x+A.ox,p.y+A.oy,0):g,lg=A.lx||A.ly?w2s(p.x+(A.ox||0)+A.lx,p.y+(A.oy||0)+A.ly,0):gf,G9=GS.get(idx>=0?seat+"_"+p.no:"x"),r=BKS.draw({mem:G9?G9.M||(G9.M={}):null,dt:G9&&G9.dt,loop:!!STRD[A.a],step:G9&&(G9.rv||0)?-1:1,lx:lg.x-gf.x,ly:lg.y-gf.y,x:gf.x,y:gf.y,q,lift:lf,dir:vdir(A.dir!=null?A.dir:p.dir),lat:A.lat,a:A.a,k:A.k,w:p.hd||1,wide:p.wide,spd:p.spd,refl:!(o&&o.bench),glow:oc?cbBody(seat,idx):""},p.look,kit);if(!r){ctx.fillStyle=kit.main;ctx.beginPath();ctx.arc(g.x,g.y-.9*g.s,.3*g.s,0,7);ctx.fill();return;}
  BKS.print({name:p.name,no:p.no,team:kit.code?teamByCode(kit.code).name:""},kit,r,K*g.s*p.cm/100);ctx.globalAlpha=1;
  if(idx>=0&&!(o&&o.bench)&&V.phase!=="setup")NAMES.push({k:seat+"_"+idx,x:g.x,y:g.y+(me?5:2),dm:BA<.7,h:K*g.s*p.cm/100+lf+(p.actT>0&&/shot|layup|dunk|contest|reb/.test(p.act)?.42*g.s:0),t:p.no+" "+p.name,c:kit.main,f:kit.code,pr:me?2:hold?1:0});
  if(me&&hold&&shotMeter.on)drawMeter(g,p);
@@ -1523,13 +1537,18 @@ function interpolateSnap(dt){
  V.refs=B.refs.map((r,i)=>{const o=A.refs[i]||r;return{x:L(o[0],r[0]),y:L(o[1],r[1]),dir:r[2],v:r[3],g:r[4],gt:r[5],an:((V.refs[i]&&V.refs[i].an)||0)+dt*cadence(r[3])};});}
 function fastBroadcastSnap(){if(MODE!=="net"||!NET.isHost)return;const T=allRemoteCids();if(!T.length)return;const d=makeSnap();d.id=rid();d.from=ME.cid;d.room=NET.room;let n=false;T.forEach(c=>{const p=NET.peers[c];if(p&&p.open){try{p.dc.send(JSON.stringify(d));}catch(e){n=true;}}else n=true;});if(n)trSend(d);}
 function mainLoop(ms){
- requestAnimationFrame(mainLoop);const dt=Math.min(.05,(ms-lastFrame)/1000);lastFrame=ms;
- if(isHostSim()){simAcc+=dt;const st=1/60;let n=0;while(simAcc>=st&&n<4){simTick(st);simAcc-=st;n++;}if(simAcc>st)simAcc=0;V=S;if(MODE==="net"&&NET.isHost&&S.phase!=="setup"){snapAcc+=dt;if(snapAcc>=(linkMode()==="直連"?.05:.1)){snapAcc=0;fastBroadcastSnap();}}
+ requestAnimationFrame(mainLoop);let dt=Math.min(.05,(ms-lastFrame)/1000);lastFrame=ms;if(Math.abs(dt-1/60)<.0025)dt=1/60;
+ if(isHostSim()){simAcc+=dt;const st=1/60;let n=0;while(simAcc>=st&&n<4){tweenSave();simTick(st);simAcc-=st;n++;}if(simAcc>st)simAcc=0;V=S;if(MODE==="net"&&NET.isHost&&S.phase!=="setup"){snapAcc+=dt;if(snapAcc>=(linkMode()==="直連"?.05:.1)){snapAcc=0;fastBroadcastSnap();}}
   if(S.phase==="over"&&!applyView.o)applyView(S,true);}
  else interpolateSnap(dt);
  if(MODE==="net"&&!NET.isHost&&NET.joined&&NET.color>0){inputAcc+=dt;if(inputAcc>=1/30){inputAcc=0;sendLocalInput();}}
- frame(dt,ms/1000);}
-function frame(dt,now){focusSync();updateCamera(dt);ctx.setTransform(DPR,0,0,DPR,0,0);drawArena(now);drawFlash(now);drawFloor();drawBoards(now);drawEntities(now);dribbleSound();updateHUD(dt);}
+ if(isHostSim()){tweenOn(simAcc*60);frame(dt,ms/1000);tweenOff();}else frame(dt,ms/1000);}
+/* 畫面內插：比賽固定每秒 60 步，螢幕更新率不同或忽快忽慢時，人、球都畫在兩步之間正確的位置 */
+let TW=[];
+function tweenSave(){TW=[];if(!S||!S.teams||S.teams.length!==2)return;const f=o=>{if(o)TW.push([o,o.x,o.y,o.z,0,0,0]);};S.teams.forEach(t=>{t.players.forEach(f);});(S.walk||[]).forEach(w=>{const t=S.teams[w.seat-1];f(t&&t.bench.find(p=>p.no===w.no));});(S.refs||[]).forEach(f);f(S.ball);}
+function tweenOn(a){a=clamp(a,0,1);for(const e of TW){const o=e[0];e[4]=o.x;e[5]=o.y;e[6]=o.z;const zz=o.z!=null&&e[3]!=null;if(Math.hypot(o.x-e[1],o.y-e[2])>.9||zz&&Math.abs(o.z-e[3])>.9)continue;o.x=e[1]+(o.x-e[1])*a;o.y=e[2]+(o.y-e[2])*a;if(zz)o.z=e[3]+(o.z-e[3])*a;}}
+function tweenOff(){for(const e of TW){const o=e[0];o.x=e[4];o.y=e[5];if(e[6]!=null)o.z=e[6];}}
+function frame(dt,now){GCLK=(GCLK||1e6)+dt*1000;focusSync();updateCamera(dt);ctx.setTransform(DPR,0,0,DPR,0,0);drawArena(now);drawFlash(now);drawFloor();drawBoards(now);drawEntities(now);BKS.tick();dribbleSound();updateHUD(dt);}
 /* ===== 記分板 ===== */
 let GT_=null;let hudAcc=1,infoOn=false;
 /* 兩隊目前得分最高的球員 */
