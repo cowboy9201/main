@@ -1390,16 +1390,25 @@ function labelPill(sx,sy,text,color){
 }
 
 let BA=1;
+/* 我方持球進到敵方禁區（含周圍 1.3 公尺）、投籃鈕可按時，敵方球員變淡，讓出進攻視線；出手飛行中維持，離開後平順恢復 */
+const FOE={a:1,on:0,t:0,l:0};
+function foeTick(){const n=performance.now(),b=V.ball,o=b&&b.owner,ms=mySeat();let on=0;
+ if(ms&&!autoPlay&&V.phase==="play"&&V.teams.length===2){
+  if(o&&o.seat===ms){const p=V.teams[ms-1].players[o.idx],u=p.x*dirSignOf(V,ms),m=FOE.on?1.7:1.3;on=u>8.2-m&&Math.abs(p.y)<keyW(u)+m?1:0;}
+  else if(!o&&FOE.on&&(b.st==="shot"||b.st==="oop"||b.st==="pass"))on=1;}
+ if(on)FOE.t=n;FOE.on=on||(FOE.on&&n-FOE.t<250&&V.phase==="play"&&!(o&&o.seat!==ms))?1:0;
+ const dt=Math.min(.1,(n-FOE.l)/1000);FOE.l=n;FOE.a+=clamp((FOE.on?DIM:1)-FOE.a,-dt*4,dt*4);}
+const foeA=seat=>seat&&seat===3-mySeat()?FOE.a:1;
 function drawPlayer(p,seat,idx,kit,o){
  const g=w2s(p.x,p.y,0),oc=idx>=0&&!(o&&o.bench),K=oc?focK(seat,idx,p):1,q=K*g.s*p.cm/181/105,lf=(p.z||0)*g.s*C.cp,A=o&&o.a?o:pickAct(p,seat,idx),me=o&&o.me,hold=V.ball.owner&&V.ball.owner.seat===seat&&V.ball.owner.idx===idx;
  if(!(g.x>-g.s*1.6&&g.x<VW+g.s*1.6&&g.y>-g.s&&g.y<VH+g.s*2.6))return;
- BA=(oc?focDim(seat,idx):!!FOC&&!!(o&&o.fd))?DIM:1;ctx.globalAlpha=BA;
+ BA=(oc?focDim(seat,idx):!!FOC&&!!(o&&o.fd))?DIM:oc?foeA(seat):1;ctx.globalAlpha=BA;
  if(oc&&hold&&!me){ctx.strokeStyle=seat===(mySeat()||1)?"#ffd23f":"#ff2f2f";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(g.x,g.y,.52*g.s,.52*g.s*C.sp,0,0,7);ctx.stroke();}
  if(me){ctx.strokeStyle="#ffd23f";ctx.lineWidth=Math.max(2,g.s*.05);ctx.beginPath();ctx.ellipse(g.x,g.y,.52*g.s,.52*g.s*C.sp,0,0,7);ctx.stroke();const w=.9*g.s;ctx.fillStyle="rgba(0,0,0,.45)";ctx.fillRect(g.x-w/2,g.y+.36*g.s,w,3.5);ctx.fillStyle=p.stam>.5?"#6fe36f":p.stam>.25?"#ffd23f":"#ff5a3c";ctx.fillRect(g.x-w/2,g.y+.36*g.s,w*p.stam,3.5);}
  else if(idx>=0&&!o?.bench){ctx.strokeStyle=kit.main;ctx.globalAlpha=.55*BA;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(g.x,g.y,.42*g.s,.42*g.s*C.sp,0,0,7);ctx.stroke();ctx.globalAlpha=BA;}
  const r=BKS.draw({x:g.x,y:g.y,q,lift:lf,dir:vdir(p.dir),a:A.a,k:A.k,w:p.hd||1,wide:p.wide,spd:p.spd,refl:!(o&&o.bench),glow:oc?cbBody(seat,idx):""},p.look,kit);if(!r){ctx.fillStyle=kit.main;ctx.beginPath();ctx.arc(g.x,g.y-.9*g.s,.3*g.s,0,7);ctx.fill();return;}
  BKS.print({name:p.name,no:p.no,team:kit.code?teamByCode(kit.code).name:""},kit,r,K*g.s*p.cm/100);ctx.globalAlpha=1;
- if(idx>=0&&!(o&&o.bench)&&V.phase!=="setup")NAMES.push({k:seat+"_"+idx,x:g.x,y:g.y+(me?5:2),dm:BA<1,h:K*g.s*p.cm/100+lf+(p.actT>0&&/shot|layup|dunk|contest|reb/.test(p.act)?.42*g.s:0),t:p.no+" "+p.name,c:kit.main,f:kit.code,pr:me?2:hold?1:0});
+ if(idx>=0&&!(o&&o.bench)&&V.phase!=="setup")NAMES.push({k:seat+"_"+idx,x:g.x,y:g.y+(me?5:2),dm:BA<.7,h:K*g.s*p.cm/100+lf+(p.actT>0&&/shot|layup|dunk|contest|reb/.test(p.act)?.42*g.s:0),t:p.no+" "+p.name,c:kit.main,f:kit.code,pr:me?2:hold?1:0});
  if(me&&hold&&shotMeter.on)drawMeter(g,p);
  if(p.stun>.2&&V.phase==="play"&&p.act!=="fall"){ctx.fillStyle="#fff";ctx.font=`900 ${Math.max(10,.3*g.s)}px system-ui`;ctx.textAlign="center";ctx.fillText("!",g.x,g.y-p.cm/100*g.s*1.08);}
 }
@@ -1419,7 +1428,7 @@ function drawEntities(now){
  const L=[],b=V.ball,ms=mySeat();const T=V.teams;
  if(T&&T.length===2){
   T.forEach((t,k)=>{t.players.forEach(p=>shadow(p.x,p.y,p.z||0,.36));});if(!b.owner||b.st==="ref")shadow(b.x,b.y,b.z,.12);
-  trailTick();drawLanding();drawBenches(L);
+  trailTick();foeTick();drawLanding();drawBenches(L);
   T.forEach((t,k)=>{const kit=kitFor(t,T[1-k],k===1);t.players.forEach((p,i)=>L.push({d:w2s(p.x,p.y).d,f:()=>drawPlayer(p,k+1,i,kit,ms===k+1&&V.sel[k+1]===i&&!autoPlay?{me:1}:null)}));});
   (V.refs||[]).forEach((r,i)=>L.push({d:w2s(r.x,r.y).d,f:()=>{shadow(r.x,r.y,0,.33);const q={x:r.x,y:r.y,dir:r.dir,spd:r.v||0,cm:182,fdd:1,wide:1.03,look:i?"a20":"s2",name:"",no:"",stam:1,hd:1,z:0,anim:r.an||0},sp=q.spd;drawPlayer(q,0,-1,REFK,{a:r.g&&r.gt>0?r.g:sp<.3?"idle":sp<2.2?"walk":"run",k:r.g&&r.gt>0?0:sp<.3?0:Math.floor((q.anim%1)*12)%12,bench:1,fd:1});NAMES.push({k:900+i,x:w2s(r.x,r.y).x,y:w2s(r.x,r.y).y,h:1.85*w2s(r.x,r.y).s,pr:0,t:i?"副裁判":"主裁判",c:"#ffd21a",f:"",dm:!!FOC});}}));}
  for(const s of[-1,1]){const r=w2s(s*RX,0).d,bd=w2s(s*BX,0).d,st=w2s(s*15.6,0).d;L.push({d:st,f:()=>drawStand(s)},{d:bd,f:()=>drawBoard(s)},{d:r+.24,f:()=>drawRim(s,0)},{d:r-.24,f:()=>drawRim(s,1)});}
