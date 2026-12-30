@@ -526,7 +526,7 @@ function startMatch(){
 const setTarget=()=>S.q===S.best&&S.best>1?15:S.pt;
 /* ---------- 移動 ---------- */
 function vmax(p,seat,sprint){let v=4.5+(p.pos==="L"?.6:p.pos==="S"?.4:p.pos==="MB"?-.1:.2);if(sprint&&p.stam>.08)v*=1.2;return v*(.9+.1*p.stam)*K(seat).spd;}
-function goTo(p,tx,ty,v,dt,face){const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),s=d<.07?0:Math.min(v,Math.max(.6,d*5));steer(p,d>1e-3?dx/d*s:0,d>1e-3?dy/d*s:0,dt,face);return d;}
+function goTo(p,tx,ty,v,dt,face){const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d<.07)p.gs=0;else if(d>.22)p.gs=1;const s=p.gs?Math.min(v,Math.max(.7,d*5)):0;steer(p,d>1e-3?dx/d*s:0,d>1e-3?dy/d*s:0,dt,face);return d;}
 function turn(p,want,dt,k){let d=want-p.dir;d=Math.atan2(Math.sin(d),Math.cos(d));p.dir+=clamp(d,-(k||11)*dt,(k||11)*dt);}
 function steer(p,vx,vy,dt,face){
  if(p.actT>0&&LOCK[p.act]){const k=p.act==="dive"?2.4:p.z>.02?.5:p.act==="spike"||p.act==="tip"?2:6;p.vx*=1-Math.min(1,k*dt);p.vy*=1-Math.min(1,k*dt);return;}
@@ -1075,9 +1075,12 @@ function pickAct(p,seat,idx){
  const o=V.ball.owner,own=o&&o.seat===seat&&o.idx===idx,u=p.anim-Math.floor(p.anim),sp=p.spd||0,t=performance.now()/1000,cyc=n=>Math.min(n-1,Math.floor(u*n));let a=p.actT>0?p.act:"",q=p.actT>0?clamp(1-p.actT/p.actDur,0,.999):0;
  if(a&&VBT[a]){const n=VBT[a].n;if(a==="cheer"||a==="clap"){const T=VBT[a].dur,z=t/T+(p.no%7)*.13,m=a==="cheer"?2*n-2:n,c=Math.floor(z*m)%m;return{a,k:c<n?c:2*n-2-c};}return{a,k:Math.min(n-1,Math.floor(q*n))};}
  if(own)return sp>.6?{a:"walk",k:cyc(12)}:{a:"hold",k:Math.floor(t/1.6*4)%4};
- if(p.rdy&&sp<1)return{a:"ready",k:Math.floor(t/1.1*6+p.no)%6};
- if(V.phase==="play"&&sp>.35&&sp<2.6)return{a:"shuf",k:Math.floor((p.anim*1.3%1)*8)%8};
- if(sp<.3)return V.phase==="play"?{a:"ready",k:Math.floor(t/1.1*6+p.no)%6}:{a:"idle",k:Math.floor(t/2.2*4+p.no)%4};return{a:sp<2.2?"walk":sp<4.7?"run":"sprint",k:cyc(12)};}
+ /* 站、碎步、走、跑：起步和停步的門檻分開，換動作至少隔一小段時間，不會抖 */
+ const id=seat*100+(idx<0?50+p.no:idx),H=LOCO[id]||(LOCO[id]={m:0,t:0}),n=performance.now(),pl=V.phase==="play";let m=sp<(H.m===0?(p.rdy?1:.6):.25)?0:pl&&sp<(H.m===3?2.1:3.0)?1:sp<(H.m>2?1.8:2.5)?2:sp<(H.m===4?4.2:5.0)?3:4;
+ if(pl&&m===2)m=3;if(pl?H.m===2:H.m===1)H.t=0;if(m!==H.m&&n-H.t>170){H.m=m;H.t=n;}else m=H.m;
+ if(m===0)return p.rdy||pl?{a:"ready",k:Math.floor(t/1.1*6+p.no)%6}:{a:"idle",k:Math.floor(t/2.2*4+p.no)%4};
+ if(m===1)return{a:"shuf",k:Math.floor((p.anim*1.3%1)*8)%8};return{a:m===2?"walk":m===3?"run":"sprint",k:cyc(12)};}
+const LOCO={};
 let NAMES=[];const NMC=new Map(),NMS=new Map();
 function nameImg(t,c,big,fc){
  const fi=FLIM[fc],ok=fi&&fi.complete&&fi.naturalWidth>0,k=(big?"B":"s")+(ok?fc:c)+t;let o=NMC.get(k);if(o)return o;
