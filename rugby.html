@@ -1196,10 +1196,14 @@ function updateCamera(dt){
   const ce=camEvent();CAM.foc=ce?ce.p:null;CAM.fs=ce?ce.seat:0;if(ce){z=1+(ce.z-1)*.6;tx=ce.x*sg;ty=ce.y*sg;}
   if(V.phase==="half"){tx=0;ty=(-vFD.W+4)*sg;z=.9;}if(viewMode===1&&!ce)z=1;s*=z;}
  const hx=VW/2/(s*(CAM.zm||1));if(por){const lm=Math.max(0,vFD.W+3-hx);ty=clamp(ty,-lm,lm);if(viewMode===1)ty=0;tx=clamp(tx,-vFD.E-4,vFD.E-2);}else{const lx=Math.max(0,vFD.E+5-hx);tx=clamp(tx,-lx,lx);const hy=VH/2/(s*(CAM.zm||1))/.545;ty=clamp(ty,-Math.max(0,vFD.W+4-hy*.7),Math.max(0,vFD.W+1-hy*.5));if(viewMode===1)ty=0;}
- if(!CAM.init){CAM.init=1;CAM.x=tx;CAM.y=ty;CAM.s=s;}const k=1-Math.exp(-3.0*dt);CAM.x+=(tx-CAM.x)*k;CAM.y+=(ty-CAM.y)*k;CAM.s+=(s-CAM.s)*(1-Math.exp(-2.2*dt));setCam();
- /* 球快出畫面就平順拉遠，球落地後才慢慢拉回，不來回抖動 */
- if(live&&V.phase!=="half"&&V.phase!=="over"&&!CAM.foc){const air=!b.owner&&/kick|fly|pass|goal/.test(b.st||""),q=w2s(b.x,b.y,b.owner?1:b.z||0),my=VH*.13,mb=VH*(por?.2:.12),mx=VW*.09,ov=Math.max(my-q.y,q.y-VH+mb,mx-q.x,q.x-VW+mx)/40;CAM.zv=CAM.zv||0;const wt=ov>0?-Math.min(3.2,.8+ov*1.1):air?0:.45;CAM.zv+=(wt-CAM.zv)*(1-Math.exp(-(ov>0?12:5)*dt));CAM.zm=clamp((CAM.zm||1)*Math.exp(CAM.zv*dt),.42,1);if(ov>0){CAM.x+=(b.x*sg-CAM.x)*(1-Math.exp(-2.2*dt));CAM.y+=(b.y*sg-CAM.y)*(1-Math.exp(-2.2*dt));setCam();}}else CAM.zm=Math.min(1,(CAM.zm||1)*Math.exp(.6*dt));
-}
+ /* 鏡頭用「帶速度的平滑跟隨」：目標突然改變時慢慢加速、慢慢停，不會一頓一頓 */
+ if(!CAM.init){CAM.init=1;CAM.x=tx;CAM.y=ty;CAM.s=s;CAM.vx=CAM.vy=CAM.vs=0;CAM.zm=1;CAM.zv=0;CAM.fw=0;}
+ const q0=live?w2s(b.x,b.y,b.owner?1:b.z||0):null,air=live&&!b.owner&&/kick|fly|pass|goal/.test(b.st||"")&&V.phase!=="half"&&V.phase!=="over"&&!CAM.foc,ov=air&&C.f?Math.max(VH*.13-q0.y,q0.y-VH*(por?.8:.88),VW*.09-q0.x,q0.x-VW*.91)/40:-9;
+ /* 只有球在空中快出畫面時才拉遠；落地或有人拿到球後再慢慢拉回。持球時不觸發，縮放不會來回 */
+ CAM.fw+=((ov>0?1:air?CAM.fw:0)-CAM.fw)*(1-Math.exp(-(ov>0?4:1.3)*dt));const wt=ov>0?-Math.min(3.2,.8+ov*1.1):air?0:.5;CAM.zv+=(wt-CAM.zv)*(1-Math.exp(-(ov>0?12:4)*dt));CAM.zm=clamp(CAM.zm*Math.exp(CAM.zv*dt),.42,1);if(CAM.zm>=1&&CAM.zv>0)CAM.zv=0;
+ if(air&&CAM.fw>.001){tx+=(b.x*sg-tx)*CAM.fw*.7;ty+=(b.y*sg-ty)*CAM.fw*.7;}
+ const sd=(k,v,g,tm)=>{const w=2/tm,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=CAM[k]-g,m=(CAM[v]+w*c)*dt;CAM[v]=(CAM[v]-w*m)*e;CAM[k]=g+(c+m)*e;},tm=ov>0?.26:.34;
+ sd("x","vx",tx,tm);sd("y","vy",ty,tm);sd("s","vs",s,.5);setCam();}
 /* ---------- 草皮貼圖：割草條紋＋草紋，畫一次重複使用；白線另外用向量畫，近看也清楚 ---------- */
 let FLOOR=null,BGK=null;const MG_=7;
 function floorTex(){const por=isPortrait(),af=isAF_(),T=V.teams&&V.teams.length?V.teams:null,key=(por?1:0)+(af?"a":"r")+(T?T[0].code+T[1].code+V.q%2:"")+CAM.sg;if(FLOOR&&FLOOR.key===key)return FLOOR;const P=(navigator.deviceMemory||4)<=3?10:14,A=vFD.E+MG_,B=vFD.W+MG_,W=A*2*P|0,H=B*2*P|0,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
